@@ -85,15 +85,15 @@ it("returns only public board fields and never leaks storage errors or grants fa
   );
 });
 
-it("bounds requests across API routes per IP and returns Retry-After", async () => {
-  const { login, read, store } = await boot();
+it("bounds writes across API routes per IP and returns Retry-After", async () => {
+  const { login, post, store } = await boot();
   const cookie = cookieOf(await login("A"));
   for (let index = 1; index < 120; index++) {
-    const response = await read(cookie);
+    const response = await login("A", cookie);
     expect(response.status).toBe(200);
     await response.body?.cancel();
   }
-  const limited = await login("B", cookie);
+  const limited = await post("/api/join", { token: "invalid" }, cookie);
   await expectError(limited, 429, "Too many requests");
   expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
   expect(store.read).toHaveBeenCalledTimes(120);

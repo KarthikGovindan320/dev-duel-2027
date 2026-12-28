@@ -5,11 +5,17 @@ import { HttpError } from "./errors.js";
 
 const cookieName = "relay";
 const lifetimeSeconds = 60 * 60;
-const claims = z.tuple([z.uuidv4(), role, z.coerce.number().int()]);
+const claims = z.tuple([
+  z.uuidv4(),
+  role,
+  z.coerce.number().int(),
+  z.literal("shared").optional(),
+]);
 
 interface Session {
   id: string;
   actor: Role;
+  shared: boolean;
 }
 
 /** Verify the signed expiry even when a client retains an expired cookie. */
@@ -18,8 +24,8 @@ export function readSession(request: FastifyRequest): Session | undefined {
   const { value } = request.unsignCookie(signed);
   const result = claims.safeParse(value?.split(":"));
   if (!result.success) return;
-  const [id, actor, expires] = result.data;
-  if (expires > Date.now()) return { id, actor };
+  const [id, actor, expires, mode] = result.data;
+  if (expires > Date.now()) return { id, actor, shared: mode === "shared" };
 }
 
 /** Require a previously issued sandbox before touching storage. */
@@ -36,7 +42,9 @@ export function setSession(
   secure: boolean,
 ): void {
   const expires = Date.now() + lifetimeSeconds * 1000;
-  const value = [session.id, session.actor, expires].join(":");
+  const fields = [session.id, session.actor, expires];
+  if (session.shared) fields.push("shared");
+  const value = fields.join(":");
   void reply.setCookie(cookieName, value, {
     signed: true,
     secure,

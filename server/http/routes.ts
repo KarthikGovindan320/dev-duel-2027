@@ -7,12 +7,15 @@ import {
   type Command,
   type Store,
 } from "../../src/domain/contract.js";
+import { issueInvites, verifyInvite } from "./invites.js";
 import { publicBoard } from "./board.js";
 import { HttpError } from "./errors.js";
 import { readSession, requireSession, setSession } from "./session.js";
 
 const login = z.strictObject({ role });
-const noQuery = z.strictObject({});
+const empty = z.strictObject({});
+const join = z.strictObject({ token: z.string().min(1) });
+const pollsPerMinute = 180;
 const created = 201;
 const allowedActor: Record<Command["kind"], "student" | "warden"> = {
   book: "student",
@@ -37,19 +40,42 @@ export function registerRoutes(
 ): void {
   app.removeContentTypeParser("text/plain");
   app.addHook("preValidation", (request, _reply, done) => {
-    parse(noQuery, request.query);
+    parse(empty, request.query);
     done();
   });
 
   app.post("/api/login", async (request, reply) => {
     const { role: actor } = parse(login, request.body);
-    const id = readSession(request)?.id ?? randomUUID();
+    const previous = readSession(request);
+    const id = previous && !previous.shared ? previous.id : randomUUID();
     const board = publicBoard.parse(await store.read(id));
-    setSession(reply, { id, actor }, secure);
+    setSession(reply, { id, actor, shared: false }, secure);
     return board;
   });
 
-  app.get("/api/board", async (request) => {
+  app.post("/api/room", async (request, reply) => {
+    const { actor } = requireSession(request);
+    if (actor !== "warden") throw new HttpError("forbidden");
+    parse(empty, request.body);
+    if (!store.openLive) throw new HttpError("missing");
+    const id = randomUUID();
+    const board = publicBoard.parse(await store.openLive(id));
+    const invites = issueInvites(app, id);
+    setSession(reply, { id, actor, shared: true }, secure);
+    void reply.code(created);
+    return { board, invites };
+  });
+
+  app.post("/api/join", async (request, reply) => {
+    const { token } = parse(join, request.body);
+    const { id, actor } = verifyInvite(app, token);
+    const board = publicBoard.parse(await store.read(id));
+    setSession(reply, { id, actor, shared: true }, secure);
+    return { board, role: actor };
+  });
+
+  const polling = { config: { rateLimit: { max: pollsPerMinute } } };
+  app.get("/api/board", polling, async (request) => {
     const { id } = requireSession(request);
     return publicBoard.parse(await store.read(id));
   });
