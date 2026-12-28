@@ -1,3 +1,4 @@
+import "./base.css";
 import { createRoot } from "react-dom/client";
 import { Login } from "./Login.js";
 const root = document.getElementById("root");
