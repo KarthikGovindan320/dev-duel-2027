@@ -124,3 +124,33 @@ it("serializes late readers across replicas and keeps every event beyond the res
       .rowCount,
   ).toBe(33);
 });
+
+it("seeds the one-phone demo in a single transaction and uses the normal clock and check-in rules", async () => {
+  let time = start;
+  const id = randomUUID();
+  const store = createStore(pool, () => time);
+  const rehearsal = await store.openLive?.(id, "handoff");
+  expect(rehearsal?.slots[1]).toMatchObject({
+    holder: "A",
+    queue: ["B"],
+    deadline: 1090,
+  });
+  expect(rehearsal?.events).toHaveLength(2);
+  expect(rehearsal?.live?.nextTickAt).toBe(start + 20_000);
+  const otherReplica = createStore(pool, () => time);
+  expect(await otherReplica.read(id)).toEqual(rehearsal);
+  await expect(otherReplica.act(id, "B", checkin)).rejects.toThrow(Conflict);
+  time += 20_000;
+  const result = await otherReplica.act(id, "B", checkin);
+  expect(result.slots[1]).toMatchObject({
+    holder: "B",
+    queue: [],
+    checkedIn: true,
+  });
+  expect(result.events.slice(2).map(({ text }) => text)).toEqual([
+    "Automatic timer advanced the clock by 10 minutes.",
+    "Court 2 (6:00 PM) — Student A missed check-in.",
+    "Court 2 (6:00 PM) — Student B was promoted from the queue.",
+    "Court 2 (6:00 PM) — Student B checked in.",
+  ]);
+});

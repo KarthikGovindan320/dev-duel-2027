@@ -27,6 +27,12 @@ Send `GET /api/board` with the cookie for the current board (**200**). Board res
 
 Shared cookies carry a signed room marker and use the same flags and one-hour lifetime as solo cookies. Invite expiry does not end a joined session. Use separate browser profiles or devices for separate roles because tabs share cookies. Board reads and actions use the same endpoints in both modes.
 
+## Practice and recovery
+
+- `POST /api/practice` with `{}` creates an isolated live room and returns **201** with `{board, role: "B"}`. One PostgreSQL transaction applies A’s booking and B’s queue command. The ordinary live clock handles the rest.
+- `POST /api/resume` with `{}` checks the signed session and returns **200** with `{board, role}`. Only a shared warden also receives a fresh set of invitations. This read does not extend the cookie. A tab stores only a hint to request recovery on reload. Opening an invitation takes precedence.
+- `POST /api/reset` with `{}` starts a new solo board under the current signed role and returns **200** with `{board, role}`. Shared sessions receive **403**. Existing rooms and other devices are unchanged.
+
 ## Taking an action
 
 Send `POST /api/action` with the session cookie and one [Command](../src/domain/contract.ts) as the entire JSON body. The signed cookie supplies the actor and sandbox. A successful response contains the updated Board.
@@ -46,6 +52,6 @@ Use the slot ID from the board. IDs have 1–40 characters. Closure reasons have
 
 Set `ORIGIN` to the exact browser origin, including any non-default port and no trailing slash. POST requires that Origin header, `Content-Type: application/json` and at most 4,096 bytes. Reads may omit Origin. Any supplied origin must match. Sandbox routes accept no query parameters or extra JSON fields.
 
-Each signed board gets 180 reads per minute per process. Unauthenticated reads use the peer IP. Three clients polling every two seconds use 90. Writes share a 120 request limit per minute per peer IP. Static GET requests have their own 120 request allowance. Fastify uses the socket peer, so clients behind a proxy may share a write quota. Health checks are separate.
+Each signed board gets 180 reads per minute per process. Unauthenticated reads use the peer IP. Three clients polling every two seconds use 90. Writes share a 120 request limit per minute per peer IP. Static GET requests have their own allowance of 1,200 requests per minute per peer IP to keep shared Wi-Fi reloads independent of writes. Fastify uses the socket peer, so clients behind a proxy may share a write quota. Health checks are separate.
 
 Failures return only `{"error":"…"}`. Clients can handle **400** for bad input, **401** for missing or invalid sessions, **403** for an origin mismatch, **404** for absent routes, **413** for oversized bodies, **415** for unsupported media and **429** for rate limits (see `Retry-After` in seconds). Unexpected failures return **500** without internal details.

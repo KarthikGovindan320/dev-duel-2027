@@ -9,7 +9,8 @@ import { HttpError, sendError } from "./http/errors.js";
 import { registerRoutes } from "./http/routes.js";
 
 const bodyLimit = 4096;
-const requestsPerMinute = 120;
+const writesPerMinute = 120;
+const assetReadsPerMinute = 1200;
 
 /** Serve the compiled client under the same origin as the API. */
 export function createApp(
@@ -23,7 +24,8 @@ export function createApp(
   });
   void app.register(cookie, { secret: config.COOKIE_SECRET });
   void app.register(rateLimit, {
-    max: requestsPerMinute,
+    max: (request) =>
+      request.method === "GET" ? assetReadsPerMinute : writesPerMinute,
     keyGenerator: (request) => request.ip + "/" + request.method,
     timeWindow: "1 minute",
     errorResponseBuilder: () => new HttpError("limited"),

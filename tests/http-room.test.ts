@@ -149,3 +149,57 @@ it("allows three clients behind one IP to poll twice the expected rate independe
     200,
   );
 });
+
+it("restores the signed seat on reload and issues fresh invitations only to a shared warden", async () => {
+  const { post, warden, join, invites, login, store, id } = await room();
+  const solo = cookieOf(await login("warden"));
+  const soloId = store.read.mock.calls.at(-1)?.[0];
+  const seat = cookieOf(await join(invites.A));
+  const resume = (cookie = "") => post("/api/resume", {}, cookie);
+  await expectError(await resume(), 401, "Choose a role to continue");
+  expect(await (await resume(solo)).json()).toEqual({ role: "warden", board });
+  expect(await (await resume(seat)).json()).toEqual({ role: "A", board });
+  const restored = z
+    .object({
+      role: z.literal("warden"),
+      invites: z.object({ A: z.base64url(), B: z.base64url() }),
+    })
+    .parse(await (await resume(warden)).json());
+  expect((await join(restored.invites.B)).status).toBe(200);
+  expect(store.read).toHaveBeenLastCalledWith(id);
+  await expectError(
+    await post("/api/resume", { role: "warden" }, seat),
+    400,
+    "Invalid request",
+  );
+  await expectError(
+    await post("/api/reset", {}, seat),
+    403,
+    "This role cannot perform that action",
+  );
+  const fresh = await post("/api/reset", {}, solo);
+  expect(await fresh.json()).toEqual({ board, role: "warden" });
+  expect(store.read.mock.calls.at(-1)?.[0]).not.toBe(soloId);
+  expect(cookieOf(fresh)).not.toBe(solo);
+});
+
+it("starts a new isolated handoff as Student B and accepts no room or role choice", async () => {
+  const { post, store, login } = await boot();
+  const cookie = cookieOf(await login("A"));
+  await expectError(
+    await post("/api/practice", { role: "A" }, cookie),
+    400,
+    "Invalid request",
+  );
+  const rehearsal = await post("/api/practice", {}, cookie);
+  expect(rehearsal.status).toBe(201);
+  expect(await rehearsal.json()).toEqual({ board, role: "B" });
+  const [newId, scenario] = store.openLive.mock.calls[0] ?? [];
+  expect(newId).not.toBe(store.read.mock.calls[0]?.[0]);
+  expect(scenario).toBe("handoff");
+  const checkin = { kind: "checkin", slot: "c2-18" };
+  await post("/api/action", checkin, cookieOf(rehearsal));
+  expect(store.act).toHaveBeenLastCalledWith(newId, "B", checkin);
+  Reflect.deleteProperty(store, "openLive");
+  await expectError(await post("/api/practice", {}), 404, "Not found");
+});

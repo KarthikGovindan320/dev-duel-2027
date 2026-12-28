@@ -6,7 +6,9 @@ Two groups can each leave a WhatsApp thread believing they have Court 2. A form 
 
 ## Try the handoff
 
-**One browser.** As Student A, book Court 2 at 6 PM. Switch to Student B and join its queue. Switch to Warden and advance ten minutes. Student B can now check in. The activity list shows when A missed the deadline and B took over.
+**One tap.** Choose **Try the 20-second handoff**. Student A has Court 2. You start first in the queue as Student B. Watch the timer, then check in when the court passes to you. This creates a fresh, isolated board and runs the normal booking and no-show rules.
+
+**Manual walkthrough.** As Student A, book Court 2 at 6 PM. Switch to Student B and join its queue. Switch to Warden and advance ten minutes. Student B can now check in. The activity list shows when A missed the deadline and B took over. **Reset demo** starts a fresh solo board in your current role.
 
 **Two phones and a host.** On a shared HTTPS deployment, choose Warden and **Host a two-phone race**. Scan one invitation per phone and tap **Join shared court**. Both players tap **Book** for the same 6 PM court. Only one gets it. The other joins the queue. Take the winner offline without checking in. After 20 seconds the next player gets a ten-minute demo window to check in. Reconnect the first phone to compare activity, then close the slot as Warden and give a reason. A localhost link only works on the host machine.
 

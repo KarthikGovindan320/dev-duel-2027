@@ -1,13 +1,16 @@
-import type { Board } from "../domain/contract.js";
+import type { Board, Role } from "../domain/contract.js";
 import { BoardError } from "../client.js";
 import { isBoard, errorText } from "../snapshot.js";
 
 export type Invites = Record<"A" | "B", string>;
 export interface Room {
-  actor: "A" | "B" | "warden";
+  actor: Role;
   board: Board;
   invites?: Invites;
 }
+export type Access =
+  "room" | "practice" | "resume" | "reset" | { token: string };
+export type Connect = (access: Access) => Promise<Room>;
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -18,29 +21,60 @@ function invitation(value: unknown): value is Invites {
     typeof value["B"] === "string"
   );
 }
-async function post(send: typeof fetch, path: string, body: unknown) {
-  const response = await send("/api/" + path, {
+async function post(send: typeof fetch, access: Access) {
+  const joining = typeof access !== "string";
+  const response = await send("/api/" + (joining ? "join" : access), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(joining ? access : {}),
   });
   const data: unknown = await response.json();
   if (!response.ok) throw new BoardError(response.status, errorText(data));
   if (!record(data) || !isBoard(data["board"])) throw new Error("Invalid room");
   return { board: data["board"], role: data["role"], invites: data["invites"] };
 }
-/** Bind each invited browser to the student selected by the server. */
-export function roomClient(
-  send: typeof fetch,
-): (token: string) => Promise<Room> {
-  return async (token) => {
-    if (token) {
-      const { board, role } = await post(send, "join", { token });
-      if (role !== "A" && role !== "B") throw new Error("Invalid student");
-      return { actor: role, board };
+
+function seat(access: Access, role: unknown): Role {
+  if (role === "A" || role === "B") return role;
+  if ((access === "reset" || access === "resume") && role === "warden")
+    return role;
+  throw new Error("Invalid role");
+}
+
+/** The server alone chooses the identity for a join or restored session. */
+export function roomClient(send: typeof fetch): Connect {
+  return async (access) => {
+    const { board, role, invites } = await post(send, access);
+    if (
+      access === "room" ||
+      (access === "resume" && role === "warden" && board.live)
+    ) {
+      if (!invitation(invites)) throw new Error("Invalid invitations");
+      return { actor: "warden", board, invites };
     }
-    const { board, invites } = await post(send, "room", {});
-    if (!invitation(invites)) throw new Error("Invalid invitations");
-    return { actor: "warden", board, invites };
+    return { actor: seat(access, role), board };
   };
+}
+
+export interface Start {
+  room?: Room;
+  interrupted?: boolean;
+}
+
+/** Keep only a tab-local hint. Never save roles, board snapshots or invitations. */
+export async function restore(connect: Connect): Promise<Start> {
+  if (
+    !sessionStorage.getItem("relay") ||
+    new URLSearchParams(location.hash.slice(1)).has("join")
+  )
+    return {};
+  try {
+    return { room: await connect("resume") };
+  } catch (error) {
+    if (error instanceof BoardError && error.status === 401) {
+      sessionStorage.removeItem("relay");
+      return {};
+    }
+    return { interrupted: true };
+  }
 }

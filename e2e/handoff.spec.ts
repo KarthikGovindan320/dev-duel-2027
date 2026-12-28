@@ -38,6 +38,9 @@ test("one browser can demonstrate a missed check-in", async ({ page }) => {
   await tap(page, "Student B");
   await tap(page, "Check in");
   await expect(court(page).getByText("Checked in")).toBeVisible();
+  await tap(page, "Reset demo");
+  await expect(court(page).getByText("Book", { exact: true })).toBeVisible();
+  await expect(page.getByRole("banner")).toContainText("Student B");
 });
 
 test("a contested court passes to the waiting phone while the winner is offline", async ({
@@ -63,13 +66,18 @@ test("a contested court passes to the waiting phone while the winner is offline"
     await player.goto(
       page.url() + "#join=" + encodeURIComponent(invites[role]),
     );
+    await expect(player.getByText("Choose your role")).toHaveCount(0);
     await tap(player, "Join shared court");
     await expect(court(player)).toBeVisible();
     await expect(player).toHaveURL(page.url());
+    await player.reload();
+    await expect(player.getByRole("banner")).toContainText("Student " + role);
     return player;
   }
   const [a, b] = await Promise.all([join("A"), join("B")]);
   try {
+    await page.reload();
+    await expect(page.getByText("Copy link for A")).toBeVisible();
     async function book(player: Page) {
       const response = player.waitForResponse("**/api/action");
       await court(player).getByText("Book", { exact: true }).click();
@@ -108,4 +116,26 @@ test("a contested court passes to the waiting phone while the winner is offline"
   } finally {
     await Promise.all([a.close(), b.close()]);
   }
+});
+
+test("one tap starts an automatic handoff that survives reload", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  await page.goto("/");
+  await tap(page, "Try the 20-second handoff");
+  await expect(page.getByText("Your queue spot")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Your queue spot")).toBeVisible();
+  await expect(page.getByText("Queue · Student B")).toBeVisible();
+  await readable(page);
+  await expect(page.getByText("Court 2 is yours. Check in now.")).toBeVisible({
+    timeout: 26000,
+  });
+  await tap(page, "Check in");
+  await expect(court(page).getByText("Checked in")).toBeVisible();
+  await expect(page.getByText(/Automatic timer advanced/)).toBeVisible();
+  await tap(page, "Leave room");
+  await page.reload();
+  await expect(page.getByText("Choose your role")).toBeVisible();
 });

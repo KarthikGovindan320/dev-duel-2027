@@ -64,6 +64,10 @@ it("books, checks in and cancels by keyboard with only one active spot", async (
     board(),
   );
   await user.tab();
+  expect(document.activeElement).toBe(
+    screen.getByText("Try the 20-second handoff"),
+  );
+  await user.tab();
   await user.keyboard("{Enter}");
   expect(send).toHaveBeenCalledWith("/api/login", {
     method: "POST",

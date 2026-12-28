@@ -13,6 +13,7 @@ const Invitations = lazy(() => import("./live/Invitations.js"));
 interface Props {
   invites?: Invites;
   onHost: () => void;
+  onReset: () => void;
   board: Board;
   actor: Role;
   busy: boolean;
@@ -21,7 +22,7 @@ interface Props {
   onAction: (command?: Command) => void;
 }
 
-function Activity({ events }: Pick<Board, "events">) {
+function Activity({ board: { events, live }, busy, onReset }: Props) {
   return (
     <section id="activity" tabIndex={-1} className="panel">
       <h2>Activity</h2>
@@ -36,6 +37,11 @@ function Activity({ events }: Pick<Board, "events">) {
             </li>
           ))}
         </ol>
+      )}
+      {!live && (
+        <button disabled={busy} onClick={onReset}>
+          Reset demo
+        </button>
       )}
     </section>
   );
@@ -118,7 +124,7 @@ export function Desk(props: Props): ReactElement {
             busy={busy}
             onAction={onAction}
           />
-          <Activity events={board.events} />
+          <Activity {...props} />
         </div>
       </main>
     </>

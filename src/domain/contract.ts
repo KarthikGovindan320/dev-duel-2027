@@ -32,7 +32,7 @@ export interface Board {
   events: { minute: number; text: string }[];
 }
 export interface Store {
-  openLive?: (id: string) => Promise<Board>;
+  openLive?: (id: string, scenario?: "handoff") => Promise<Board>;
   read: (session: string) => Promise<Board>;
   act: (session: string, actor: Role, input: Command) => Promise<Board>;
 }

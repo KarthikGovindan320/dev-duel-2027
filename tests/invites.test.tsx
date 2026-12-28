@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { it, expect, vi, afterEach } from "vitest";
 import Invitations from "../src/live/Invitations.js";
-import { roomClient } from "../src/live/rooms.js";
+import { BoardError } from "../src/client.js";
+import { roomClient, restore, type Connect } from "../src/live/rooms.js";
 import { initialBoard } from "../src/domain/seed.js";
 afterEach(cleanup);
 const invites = { A: "a/b+c", B: "other" };
@@ -36,9 +37,9 @@ it("accepts only the expected room response for each request", async () => {
     { board, role: "B" },
   ]) {
     send.mockResolvedValueOnce(Response.json(payload));
-    expect((await connect(payload.role ?? "")).actor).toBe(
-      payload.role ?? "warden",
-    );
+    expect(
+      (await connect(payload.role ? { token: payload.role } : "room")).actor,
+    ).toBe(payload.role ?? "warden");
   }
   expect(send).toHaveBeenCalledWith(
     "/api/join",
@@ -53,10 +54,55 @@ it("accepts only the expected room response for each request", async () => {
     ["", { board, invites: { A: "x" } }],
   ] as const) {
     send.mockResolvedValueOnce(Response.json(payload));
-    await expect(connect(token)).rejects.toThrow("Invalid");
+    await expect(connect(token ? { token } : "room")).rejects.toThrow(
+      "Invalid",
+    );
   }
   send.mockResolvedValueOnce(
     Response.json({ error: "Expired" }, { status: 401 }),
   );
-  await expect(connect("expired")).rejects.toThrow("Expired");
+  await expect(connect({ token: "expired" })).rejects.toThrow("Expired");
+});
+
+it("restores only hinted tabs, skips a new invitation and forgets expired roles", async () => {
+  const connect = vi.fn<Connect>();
+  sessionStorage.clear();
+  expect(await restore(connect)).toEqual({});
+  sessionStorage.setItem("relay", "active");
+  location.hash = "#join=new";
+  expect(await restore(connect)).toEqual({});
+  expect(connect).not.toHaveBeenCalled();
+  history.replaceState(null, "", "/");
+  const room = { actor: "A", board: initialBoard() } as const;
+  connect
+    .mockResolvedValueOnce(room)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockRejectedValueOnce(new BoardError(401, "Expired"));
+  expect(await restore(connect)).toEqual({ room });
+  expect(await restore(connect)).toEqual({ interrupted: true });
+  expect(sessionStorage.getItem("relay")).toBe("active");
+  expect(await restore(connect)).toEqual({});
+  expect(sessionStorage.getItem("relay")).toBeNull();
+});
+
+it("restores the host panel only on a live warden board", async () => {
+  const send = vi.fn<typeof fetch>();
+  const connect = roomClient(send);
+  const board = initialBoard();
+  const hosted = { ...board, live: { serverNow: 42, nextTickAt: null } };
+  send
+    .mockResolvedValueOnce(Response.json({ board, role: "warden" }))
+    .mockResolvedValueOnce(
+      Response.json({ board: hosted, role: "warden", invites }),
+    )
+    .mockResolvedValueOnce(Response.json({ board, role: "warden" }))
+    .mockResolvedValueOnce(Response.json({ board, role: "invalid" }));
+  expect(await connect("resume")).toEqual({ board, actor: "warden" });
+  expect(await connect("resume")).toEqual({
+    actor: "warden",
+    board: hosted,
+    invites,
+  });
+  expect(await connect("reset")).toEqual({ actor: "warden", board });
+  await expect(connect("practice")).rejects.toThrow("Invalid role");
 });

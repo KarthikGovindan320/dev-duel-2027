@@ -32,6 +32,47 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   return result.data;
 }
 
+function registerRooms(app: FastifyInstance, store: Store, secure: boolean) {
+  app.post("/api/room", async (request, reply) => {
+    const { actor } = requireSession(request);
+    if (actor !== "warden") throw new HttpError("forbidden");
+    parse(empty, request.body);
+    if (!store.openLive) throw new HttpError("missing");
+    const id = randomUUID();
+    const board = publicBoard.parse(await store.openLive(id));
+    const invites = issueInvites(app, id);
+    setSession(reply, { id, actor, shared: true }, secure);
+    void reply.code(created);
+    return { board, invites };
+  });
+
+  app.post("/api/join", async (request, reply) => {
+    const { token } = parse(join, request.body);
+    const { id, actor } = verifyInvite(app, token);
+    const board = publicBoard.parse(await store.read(id));
+    setSession(reply, { id, actor, shared: true }, secure);
+    return { board, role: actor };
+  });
+
+  app.post("/api/practice", async (request, reply) => {
+    parse(empty, request.body);
+    if (!store.openLive) throw new HttpError("missing");
+    const id = randomUUID();
+    const board = publicBoard.parse(await store.openLive(id, "handoff"));
+    setSession(reply, { id, actor: "B", shared: true }, secure);
+    void reply.code(created);
+    return { board, role: "B" };
+  });
+  app.post("/api/resume", async (request) => {
+    parse(empty, request.body);
+    const { id, actor, shared } = requireSession(request);
+    const board = publicBoard.parse(await store.read(id));
+    if (actor === "warden" && shared)
+      return { board, role: actor, invites: issueInvites(app, id) };
+    return { board, role: actor };
+  });
+}
+
 /** Keep JSON-only parsing and request validation local to the sandbox API. */
 export function registerRoutes(
   app: FastifyInstance,
@@ -53,24 +94,15 @@ export function registerRoutes(
     return board;
   });
 
-  app.post("/api/room", async (request, reply) => {
-    const { actor } = requireSession(request);
-    if (actor !== "warden") throw new HttpError("forbidden");
-    parse(empty, request.body);
-    if (!store.openLive) throw new HttpError("missing");
-    const id = randomUUID();
-    const board = publicBoard.parse(await store.openLive(id));
-    const invites = issueInvites(app, id);
-    setSession(reply, { id, actor, shared: true }, secure);
-    void reply.code(created);
-    return { board, invites };
-  });
+  registerRooms(app, store, secure);
 
-  app.post("/api/join", async (request, reply) => {
-    const { token } = parse(join, request.body);
-    const { id, actor } = verifyInvite(app, token);
+  app.post("/api/reset", async (request, reply) => {
+    parse(empty, request.body);
+    const { actor, shared } = requireSession(request);
+    if (shared) throw new HttpError("forbidden");
+    const id = randomUUID();
     const board = publicBoard.parse(await store.read(id));
-    setSession(reply, { id, actor, shared: true }, secure);
+    setSession(reply, { id, actor, shared: false }, secure);
     return { board, role: actor };
   });
 

@@ -137,18 +137,30 @@ export function createStore(pool: Pool, now: () => number = Date.now): Store {
     return reconcileLive(board, board.live.serverNow);
   }
 
-  async function run(session: string, action?: Action | "open") {
+  function openLive(session: string, scenario?: "handoff") {
+    return transaction(pool, async (client) => {
+      const { board } = await lockBoard(client, session, true);
+      const before = catchUp(board, null);
+      if (!scenario) return before;
+      const slot = "c2-18";
+      const booked = applyCommand(before, "A", { kind: "book", slot });
+      const after = applyCommand(booked, "B", { kind: "queue", slot });
+      return persist(client, session, { before, after });
+    });
+  }
+
+  async function run(session: string, action?: Action) {
     const result = await transaction(pool, async (client) => {
       const { board, live, nextTickAt } = await lockBoard(
         client,
         session,
-        action === "open",
+        false,
       );
       const before = live ? catchUp(board, nextTickAt) : board;
       const elapsed = before.minute !== board.minute;
       if (elapsed)
         await persist(client, session, { before: board, after: before });
-      if (!action || action === "open") return before;
+      if (!action) return before;
       try {
         const after = applyCommand(before, action.actor, action.input);
         return await persist(client, session, {
@@ -166,7 +178,7 @@ export function createStore(pool: Pool, now: () => number = Date.now): Store {
     return result;
   }
   return {
-    openLive: (session) => run(session, "open"),
+    openLive,
     read: (session) => run(session),
     act: (session, actor, input) => run(session, { actor, input }),
   };

@@ -34,7 +34,7 @@ it("opens the warden invitation panel in place of manual time controls", async (
   expect(await screen.findByText("Invite two players")).toBeTruthy();
   expect(screen.queryByText("Advance +10 min")).toBeNull();
   expect(screen.getByText(/First booking starts/)).toBeTruthy();
-  expect(connect).toHaveBeenCalledWith("");
+  expect(connect).toHaveBeenCalledWith("room");
 });
 it("shows when the final slot has ended", () => {
   render(
@@ -72,7 +72,7 @@ async function join(load: () => Promise<Board>) {
     await Promise.resolve();
   });
   expect(location.hash).toBe("");
-  expect(connect).toHaveBeenCalledWith("abc+def");
+  expect(connect).toHaveBeenCalledWith({ token: "abc+def" });
   return view;
 }
 async function tick() {
@@ -143,3 +143,31 @@ function deferredBoard() {
   });
   return { resolve, reject, promise };
 }
+
+it("starts a solo handoff, leaves it and resets a regular board without changing identity", async () => {
+  const connect = vi
+    .fn()
+    .mockResolvedValueOnce({ actor: "B", board: live() })
+    .mockResolvedValueOnce({ actor: "A", board: initialBoard() });
+  render(
+    <App connect={connect} load={() => Promise.resolve(initialBoard())} />,
+  );
+  fireEvent.click(screen.getByText("Try the 20-second handoff"));
+  fireEvent.click(await screen.findByText("Leave room"));
+  expect(connect).toHaveBeenCalledWith("practice");
+  expect(sessionStorage.getItem("relay")).toBeNull();
+  fireEvent.click(screen.getByText("Student A"));
+  fireEvent.click(await screen.findByText("Reset demo"));
+  await screen.findByText("Student A");
+  expect(connect).toHaveBeenLastCalledWith("reset");
+});
+
+it("lets a dropped startup request reconnect without picking a new identity", async () => {
+  const connect = vi.fn().mockResolvedValue({ actor: "A", board: live() });
+  render(
+    <App initial={{ interrupted: true }} connect={connect} load={vi.fn()} />,
+  );
+  fireEvent.click(screen.getByText("Reconnect to my board"));
+  await screen.findByText("Leave room");
+  expect(connect).toHaveBeenCalledWith("resume");
+});
