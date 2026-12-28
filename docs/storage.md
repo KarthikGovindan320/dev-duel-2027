@@ -7,16 +7,36 @@
 | Recover a no-show or cancellation fairly     | `release` and `advance`            | `tests/domain.test.ts` covers successive deadlines, withdrawal and check-in       |
 | Let staff close a slot for walk-ins          | `applyCommand`                     | `tests/domain.test.ts` checks role, reason, displacement and blocked reuse        |
 
-The demo uses minutes since midnight. Play starts at the listed minute and stops just before the end minute. A new holder gets ten minutes from the later of the start or the handoff, capped at the end. At the deadline the first waiting student takes over. At the end everyone leaves, including any waiting students. Check-in removes the deadline. In solo demos the warden advances all courts together in ten-minute steps. Live boards reject manual advance. The first successful booking starts a ten-minute step every 20 real seconds until the last slot ends. `tests/domain.test.ts` checks delayed reads, subsequent bookings and closing against `reconcileLive`.
+The demo uses minutes since midnight. Play starts at the listed minute and stops just before the end minute. A new holder gets ten minutes from the later of the start or the handoff, capped at the end. At the deadline the first waiting student takes over. At the end everyone leaves, including any waiting students. Check-in removes the deadline. In the manual solo demo and every evening list the warden advances all courts together in ten-minute steps after booking opens. Timed open-play boards reject manual advance. The first successful booking starts a ten-minute step every 20 real seconds until the last slot ends. `tests/domain.test.ts` checks delayed reads, subsequent bookings and closing against `reconcileLive`.
 
 Commands return a new snapshot with activity in chronological order. Rejected actions throw `Conflict`. A rejected action adds no event of its own. Any automatic ticks already due still commit. A closure clears every claim on that slot and retains the reason on the board.
+
+## How the rows fit together
+
+A session owns the current court state. An evening adds a versioned request list and a record of what the warden posted. All child keys include the session ID. This diagram shows the main links in [the schema](../server/store/schema.ts).
+
+```mermaid
+erDiagram
+    demo_sessions ||--o{ court_slots : offers
+    court_slots ||--o{ court_claims : holds
+    demo_sessions ||--o{ court_events : records
+    demo_sessions ||--o| evening_rooms : schedules
+    evening_rooms ||--o{ evening_requests : orders
+    evening_requests ||--o{ evening_choices : lists
+    court_slots ||--o{ evening_choices : permits
+    evening_rooms ||--o{ evening_open_hours : freezes
+    court_slots ||--o| evening_open_hours : includes
+    evening_requests ||--o| evening_receipts : receives
+```
+
+For each player, a non-null posted hour, first-free comparison or standby hour in `evening_receipts` must reference both a choice by that player and an hour open at publication. [The database tests](../tests/store-evening-sql.test.ts) check these extra links. A later handoff changes `court_claims` and appends an event. It leaves the original receipt intact.
 
 ## What serializes two taps
 
 `migrate(pool)` takes a transaction-scoped advisory lock so multiple server instances can safely create the initial tables. `createStore(pool)` uses a single checked-out client per operation. All data queries bind session IDs and user input as parameters.
 
 1. `lockBoard` inserts a UUID into `demo_sessions` on first access. A competing insert waits for the winner to commit or roll back. Existing sessions lock their own row with `SELECT … FOR UPDATE` before reading claims or the clock.
-2. In a live room, the store samples server time under the lock and applies all due ticks before evaluating any command. `applyCommand` evaluates the locked snapshot. The lock covers the whole demo because a single student may try different courts and each clock tick affects every court. Participants in the same room share a lock. Different demos lock different rows.
+2. For timed open play, the store samples server time under the lock and applies all due ticks before evaluating any command. `applyCommand` evaluates the locked snapshot. The lock covers the whole demo because a single student may try different courts and each clock tick affects every court. Participants in the same room share a lock. Different demos lock different rows.
 3. `saveSlots` replaces claims for the targeted slot, or all slots for a tick, publication or walk-in handoff. Request edits leave claims untouched. The transaction saves any closure or clock change and appends activity before commit. A failed event write rolls the entire action back.
 
 | Table in `server/store/schema.ts` | Database guarantee                                                | Test in `tests/store.test.ts`                  |

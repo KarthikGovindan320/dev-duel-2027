@@ -16,7 +16,8 @@
     "budget": "node scripts/budget.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run knip && npm run coverage && npm run build && npm run budget",
     "start": "node dist/server/index.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",

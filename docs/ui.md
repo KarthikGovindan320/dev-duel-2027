@@ -9,9 +9,20 @@
 | Warden clock, no-show handoff and closure with a reason      | `src/Personal.tsx`, `src/Courts.tsx`                                | `tests/ui.test.tsx` checks promotion, the new deadline, closure confirmation, escaped reason text and ended slots.                                                     |
 | Activity and conflict recovery                               | `src/Desk.tsx`, `src/App.tsx`, `src/snapshot.ts`                    | `tests/ui.test.tsx` checks newest-first activity, pending actions, a fresh read after HTTP 409 and focused errors. `tests/ui-client.test.ts` rejects malformed boards. |
 
-## Browser walkthrough
+## Evening list
 
-Use a fresh browser context for each run. Try 390 × 844 in light mode, 1440 × 900 in light mode and 1366 × 768 in dark mode. Use Tab and Enter throughout. Check for horizontal scrolling, browser errors and axe violations at each step.
+The [seed](../src/domain/seed.ts) uses the same request commands as the two-phone workflow. Choose **Try the 5:30 list** to open it as Warden. For an empty shared list use **Host a new list** and send one private invitation to each player. Each phone accepts its invitation with **Join shared court**. Staff use **Manage walk-ins** for Mira and Dev.
+
+1. Tick every playable hour. The [request form](../src/evening/Requests.tsx) sends the complete set. A saved replacement goes to the back of the line. An unrelated refresh leaves the draft intact. If a warden closes one hour, the remaining open draft hours survive.
+2. Choose **Post 5:30 results**. Compare the row for B under **First free** and **Posted**. The [score](../src/evening/Score.tsx) counts bookings and the [table](../src/evening/Results.tsx) explains standby. Standby and a closed-only request carry different labels from a booking.
+3. Advance through 6:10 without checking B in. The current booking changes to Dev while B’s row on the 5:30 receipt stays unchanged. Choose **Check in Dev** at the desk. The latest status and activity show the handoff.
+4. Choose **Replay sample**, expand **Close an hour before posting**, close 8 PM with a reason and post again. The desk now shows two bookings under both methods.
+
+[Browser coverage](../e2e/evening.spec.ts) includes the two phones, B reconnecting after posting and a reload after Dev checks in. [Component coverage](../tests/evening-ui.test.tsx) covers drafts, withdrawal and standby.
+
+## Open play walkthrough
+
+Use a fresh browser context for each run. Try 390 × 844 in light mode, 1440 × 900 in light mode and 1440 × 900 in dark mode. Use Tab and Enter throughout. Check for horizontal scrolling, browser errors and axe violations at each step.
 
 1. Choose **Student A** and find the article named **Court 2 at 6:00 PM**. Select **Book**. The booking panel shows the check-in deadline.
 2. Select **Switch role**, choose **Student B** and **Join queue** on the same court. Confirm position 1.

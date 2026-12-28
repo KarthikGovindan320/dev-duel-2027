@@ -1,0 +1,32 @@
+name: court-relay-demo
+services:
+  db:
+    image: postgres:16-alpine
+    tmpfs:
+      - /var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_DB: relay
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Use scripts/demo-local.sh}
+    healthcheck:
+      test:
+        ["CMD", "pg_isready", "-U", "relay", "-d", "relay", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    image: court-relay:local
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://relay:${DEMO_DB_PASSWORD}@db:5432/relay
+      ORIGIN: http://127.0.0.1:4877
+      COOKIE_SECRET: ${DEMO_COOKIE_SECRET:?Use scripts/demo-local.sh}
+    ports:
+      - "127.0.0.1:4877:8080"
+    healthcheck:
+      interval: 3s
+      timeout: 4s
+      retries: 10

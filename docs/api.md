@@ -34,7 +34,7 @@ Send the current `revision` with every evening-specific command. A stale request
 | Warden | `{"kind":"publish","revision":2}`                                     | 200    |
 | Warden | `{"kind":"desk","student":"Mira","operation":"cancel","revision":3}`  | 200    |
 
-The only walk-ins are Mira and Dev. Desk operations include `checkin` during the player's window and `cancel` for a current booking or queue place. See [HTTP tests](../tests/http-evening.test.ts) and [the signed role matrix](../tests/http-action.test.ts).
+The only walk-ins are Mira and Dev. For an edit or post, send the version the player actually saw. On a 409, refresh and let the player decide how to proceed. Polling never retries a write. [The two-server test](../tests/relay.test.ts) posts revision 4 twice and verifies one 200, one 409, one event and a single result at revision 5. Desk operations include `checkin` during the player's window and `cancel` for a current booking or queue place. See [HTTP tests](../tests/http-evening.test.ts) and [the signed role matrix](../tests/http-action.test.ts).
 
 ## Sharing a room
 
@@ -71,6 +71,6 @@ Set `ORIGIN` to the exact browser origin, including any non-default port and no 
 
 Each signed role in a room gets 180 board reads and 60 actions per minute, counted separately on each server process. Every open shared screen polls about 30 times a minute. More screens using the same invitation share that role's limits. Unsigned reads or actions fall back to the socket peer IP and still require authentication before storage access.
 
-Login, room creation, join, reset and resume share a budget of 120 requests per minute per peer IP. Static GETs have a separate budget of 1,200. Clients behind a proxy may share these budgets. The service does not assume a forwarded address belongs to a client. Health checks are separate.
+Login, sample and room creation, join, reset and resume share a budget of 120 requests per minute per peer IP. Static GETs have a separate budget of 1,200. Clients behind a proxy may share these budgets. The service does not assume a forwarded address belongs to a client. Health checks are separate.
 
 Failures return only `{"error":"…"}`. Clients can handle **400** for bad input, **401** for missing or invalid sessions, **403** for an origin mismatch, **404** for absent routes, **413** for oversized bodies, **415** for unsupported media and **429** for rate limits (see `Retry-After` in seconds). Unexpected failures return **500** without internal details.
