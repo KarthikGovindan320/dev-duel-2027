@@ -27,3 +27,15 @@ it.each([
     await expect(createClient(send)()).rejects.toThrow("Unexpected board data");
   },
 );
+
+it.each([
+  [null, false],
+  [{ serverNow: 1, nextTickAt: "bad" }, false],
+  [{ serverNow: 1, nextTickAt: 2 }, true],
+  [{ serverNow: 1, nextTickAt: null }, true],
+] as const)("validates the live clock %j", async (live, valid) => {
+  const board = { minute: 1080, slots: [], events: [], live };
+  const result = createClient(() => Promise.resolve(Response.json(board)))();
+  if (valid) await expect(result).resolves.toEqual(board);
+  else await expect(result).rejects.toThrow("Unexpected board data");
+});

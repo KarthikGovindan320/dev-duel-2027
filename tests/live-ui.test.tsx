@@ -21,13 +21,11 @@ function live(): Board {
   return { ...initialBoard(), live: { nextTickAt: null, serverNow: 100 } };
 }
 it("opens the warden invitation panel in place of manual time controls", async () => {
-  const connect = vi
-    .fn()
-    .mockResolvedValue({
-      actor: "warden",
-      board: live(),
-      invites: { A: "a", B: "b" },
-    });
+  const connect = vi.fn().mockResolvedValue({
+    actor: "warden",
+    board: live(),
+    invites: { A: "a", B: "b" },
+  });
   render(
     <App load={() => Promise.resolve(initialBoard())} connect={connect} />,
   );

@@ -36,11 +36,22 @@ function isEvent(value: unknown) {
   );
 }
 
+function validClock(clock: unknown) {
+  return (
+    clock === undefined ||
+    (fields(clock) &&
+      Number.isSafeInteger(clock["serverNow"]) &&
+      (clock["nextTickAt"] === null ||
+        Number.isSafeInteger(clock["nextTickAt"])))
+  );
+}
+
 /** Keep malformed snapshots out of the current view, including after a failed refresh. */
 export function isBoard(value: unknown): value is Board {
   if (!fields(value)) return false;
   const { minute, slots, events } = value;
   return (
+    validClock(value["live"]) &&
     typeof minute === "number" &&
     Array.isArray(slots) &&
     slots.every(isSlot) &&
