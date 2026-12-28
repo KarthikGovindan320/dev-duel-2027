@@ -4,6 +4,7 @@ import { errorCodes, type FastifyReply, type FastifyRequest } from "fastify";
 const failures = {
   invalid: [400, "Invalid request"],
   unauthenticated: [401, "Choose a role to continue"],
+  invite: [401, "Invalid or expired invite"],
   origin: [403, "Invalid origin"],
   forbidden: [403, "This role cannot perform that action"],
   missing: [404, "Not found"],
