@@ -7,7 +7,7 @@
 | Recover a no-show or cancellation fairly     | `release` and `advance`            | `tests/domain.test.ts` covers successive deadlines, withdrawal and check-in       |
 | Let staff close a slot for walk-ins          | `applyCommand`                     | `tests/domain.test.ts` checks role, reason, displacement and blocked reuse        |
 
-The demo uses minutes since midnight. Play starts at the listed minute and stops just before the end minute. A new holder gets ten minutes from the later of the start or the handoff, capped at the end. At the deadline the first waiting student takes over. At the end everyone leaves, including any waiting students. Check-in removes the deadline. The warden advances all courts together in ten-minute steps.
+The demo uses minutes since midnight. Play starts at the listed minute and stops just before the end minute. A new holder gets ten minutes from the later of the start or the handoff, capped at the end. At the deadline the first waiting student takes over. At the end everyone leaves, including any waiting students. Check-in removes the deadline. In solo demos the warden advances all courts together in ten-minute steps. Live boards reject manual advance. The first successful booking starts a ten-minute step every 20 real seconds until the last slot ends. `tests/domain.test.ts` checks delayed reads, subsequent bookings and closing against `reconcileLive`.
 
 Commands return a new snapshot with activity in chronological order. Rejected actions throw `Conflict` and leave the previous snapshot intact. A closure clears every claim on that slot and retains the reason on the board.
 
@@ -28,7 +28,7 @@ Commands return a new snapshot with activity in chronological order. Rejected ac
 
 Position zero holds the court. Positive positions form the queue. A foreign key requires each waiting student to have an immediate predecessor on the same court slot. A check constraint permits a deadline only for a holder awaiting check-in. The engine handles permissions, closures and timing.
 
-The response includes the latest 30 events, oldest first. The database keeps the complete history. A longer-running deployment would need a retention policy for inactive demos. Within one busy demo requests wait for the previous transaction, and across many demos the connection pool limits throughput. The demo clock runs only when the warden advances it.
+The response includes the latest 30 events, oldest first. The database keeps the complete history. A longer-running deployment would need a retention policy for inactive demos. Within one busy demo requests wait for the previous transaction, and across many demos the connection pool limits throughput.
 
 ## Verify locally
 

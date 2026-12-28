@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { applyCommand } from "../src/domain/booking.js";
+import { applyCommand, reconcileLive } from "../src/domain/booking.js";
 import {
   Conflict,
   type Board,
@@ -164,4 +164,27 @@ it("rejects illegal transitions without changing activity or claims", () => {
     expect(() => applyCommand(board, actor, input)).toThrow(Conflict);
     expect(board).toEqual(before);
   }
+});
+
+it("starts on first booking, keeps the original cadence and stops at closing", () => {
+  const start = initialBoard();
+  start.live = { serverNow: 1, nextTickAt: null };
+  const idle = reconcileLive(start, 100_000);
+  expect(idle.minute).toBe(1080);
+  expect(() => applyCommand(idle, "warden", advance)).toThrow(/automatically/);
+  const booked = applyCommand(idle, "A", book);
+  expect(booked.live?.nextTickAt).toBe(120_000);
+  const second = applyCommand(reconcileLive(booked, 119_999), "B", {
+    ...book,
+    slot: "c1-19",
+  });
+  const later = reconcileLive(second, 149_999);
+  expect(later.minute).toBe(1100);
+  expect(later.live?.nextTickAt).toBe(160_000);
+  expect(later.events[2]?.text).toContain("Automatic");
+  expect(second.minute).toBe(1080);
+  const done = reconcileLive(later, 1_000_000);
+  expect(done.minute).toBe(1200);
+  expect(done.live?.nextTickAt).toBeNull();
+  expect(reconcileLive(initialBoard(), 1_000_000)).toEqual(initialBoard());
 });

@@ -9,6 +9,7 @@ import {
 
 const step = 10;
 const grace = 10;
+const tickIntervalMs = 20_000;
 
 /** Late bookings and promotions receive a fresh window, bounded by play time. */
 export function checkInDeadline(slot: Slot, minute: number): number {
@@ -53,13 +54,29 @@ function close(board: Board, slot: Slot, reason: string) {
   record(board, slot, `Warden closed the slot — ${reason}`);
 }
 
+function ended(board: Board) {
+  return board.slots.every((slot) => slot.end <= board.minute);
+}
+
+/** Catch up from scheduled boundaries so delayed reads never shift later deadlines. */
+export function reconcileLive(previous: Board, serverNow: number): Board {
+  const board = structuredClone(previous);
+  const live = board.live;
+  if (!live) return board;
+  live.serverNow = serverNow;
+  while (live.nextTickAt !== null && live.nextTickAt <= serverNow) {
+    advance(board);
+    live.nextTickAt = ended(board) ? null : live.nextTickAt + tickIntervalMs;
+  }
+  return board;
+}
+
 function advance(board: Board) {
-  if (board.slots.every((slot) => slot.end <= board.minute))
-    throw new Conflict("All slots have ended.");
+  if (ended(board)) throw new Conflict("All slots have ended.");
   board.minute += step;
   board.events.push({
     minute: board.minute,
-    text: `Warden advanced the clock by ${String(step)} minutes.`,
+    text: `${board.live ? "Automatic timer" : "Warden"} advanced the clock by ${String(step)} minutes.`,
   });
   for (const slot of board.slots) {
     if (slot.end === board.minute) {
@@ -87,6 +104,8 @@ function claim(
   if (kind === "book") {
     if (slot.holder !== null)
       throw new Conflict("Already booked. Join the queue instead.");
+    if (board.live?.nextTickAt === null)
+      board.live.nextTickAt = board.live.serverNow + tickIntervalMs;
     assign(slot, actor, board.minute);
     record(board, slot, `${actor} booked the slot.`);
   } else {
@@ -140,6 +159,8 @@ export function applyCommand(
     throw new Conflict("This action is unavailable for your role.");
   const board = structuredClone(previous);
   if (input.kind === "advance") {
+    if (board.live)
+      throw new Conflict("The live clock advances automatically.");
     advance(board);
     return board;
   }
