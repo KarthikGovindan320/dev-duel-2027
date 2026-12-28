@@ -26,6 +26,7 @@ export interface Slot {
   closed: string | null;
 }
 export interface Board {
+  live?: { nextTickAt: number | null; serverNow: number };
   minute: number;
   slots: Slot[];
   events: { minute: number; text: string }[];

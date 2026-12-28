@@ -34,10 +34,12 @@ export function Badge({ actor }: { actor: Role }): ReactElement {
 
 /** Keep the demo identity explicit on shared devices. */
 export function Login({
+  invitation,
   onSelect,
   busy = false,
   feedback,
 }: {
+  invitation?: ReactElement | false;
   onSelect: (actor: Role) => void;
   busy?: boolean;
   feedback?: ReactElement | null;
@@ -55,8 +57,10 @@ export function Login({
         <p className="kicker">Demo access</p>
         <h2>Choose your role</h2>
         <p>
-          Join as a student to book or queue, or manage the courts as warden.
+          Join as a student to book or queue, or choose Warden to host a
+          two-phone race.
         </p>
+        {invitation}
         {feedback}
         <div className="roles" aria-busy={busy}>
           {roles.map((actor) => (

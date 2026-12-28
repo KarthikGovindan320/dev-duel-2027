@@ -2,12 +2,11 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { Board, Command, Role } from "./domain/contract.js";
 import { BoardError, type LoadBoard } from "./client.js";
 import { Login, playerName } from "./Login.js";
+import { roomClient, type Room } from "./live/rooms.js";
+import { useSync } from "./live/useSync.js";
 import { Desk } from "./Desk.js";
 
-interface Session {
-  actor: Role;
-  board: Board;
-}
+type Session = Room;
 interface Notice {
   error: boolean;
   message: string;
@@ -62,21 +61,36 @@ async function recover(
   return { error: true, message: error.message };
 }
 
-function useBoard(load: LoadBoard) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const actor = session?.actor;
+function useTitle(actor: Role | undefined) {
   useEffect(() => {
     document.title = `Court Relay · ${actor ? playerName(actor) : "Choose your role"}`;
     document
       .getElementById(actor ? "board" : "entry")
       ?.focus({ preventScroll: true });
   }, [actor]);
-
+}
+function useBoard(load: LoadBoard, connect: ReturnType<typeof roomClient>) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const actor = session?.actor;
+  useSync({ session, busy, load, setSession, setNotice });
+  async function enter(token: string) {
+    setBusy(true);
+    try {
+      setSession(await connect(token));
+      history.replaceState(null, "", location.pathname);
+      setNotice(null);
+    } catch (error) {
+      setNotice(await recover(error, undefined));
+    } finally {
+      setBusy(false);
+    }
+  }
+  useTitle(actor);
   async function submit(currentRole: Role, request?: Role | Command) {
     function update(board: Board) {
-      setSession({ actor: currentRole, board });
+      setSession({ ...session, actor: currentRole, board });
     }
     setBusy(true);
     setNotice(null);
@@ -108,6 +122,7 @@ function useBoard(load: LoadBoard) {
     session,
     busy,
     notice,
+    enter,
     submit,
     leave: () => {
       setSession(null);
@@ -116,8 +131,18 @@ function useBoard(load: LoadBoard) {
   };
 }
 /** Replace snapshots only after the API confirms the role or action. */
-export function App({ load }: { load: LoadBoard }): ReactElement {
-  const { session, busy, notice, submit, leave } = useBoard(load);
+export function App({
+  load,
+  connect = roomClient(fetch),
+}: {
+  load: LoadBoard;
+  connect?: ReturnType<typeof roomClient>;
+}): ReactElement {
+  const { session, busy, notice, submit, leave, enter } = useBoard(
+    load,
+    connect,
+  );
+  const token = new URLSearchParams(location.hash.slice(1)).get("join");
   const feedback = busy ? (
     <p className="notice" role="status">
       Updating…
@@ -128,6 +153,19 @@ export function App({ load }: { load: LoadBoard }): ReactElement {
   if (!session)
     return (
       <Login
+        invitation={
+          !!token && (
+            <button
+              className="book"
+              disabled={busy}
+              onClick={() => {
+                void enter(token);
+              }}
+            >
+              Join shared court
+            </button>
+          )
+        }
         busy={busy}
         onSelect={(role) => {
           void submit(role, role);
@@ -141,6 +179,9 @@ export function App({ load }: { load: LoadBoard }): ReactElement {
       busy={busy}
       feedback={feedback}
       onSwitch={leave}
+      onHost={() => {
+        void enter("");
+      }}
       onAction={(command) => {
         void submit(session.actor, command);
       }}

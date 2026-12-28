@@ -1,3 +1,6 @@
+import { lazy, Suspense } from "react";
+import type { Invites } from "./live/rooms.js";
+import { LiveTime } from "./live/LiveTime.js";
 import { Personal } from "./Personal.js";
 import type { ReactElement } from "react";
 import type { Board, Command, Role } from "./domain/contract.js";
@@ -6,7 +9,10 @@ import { time } from "./format.js";
 import { Courts } from "./Courts.js";
 import "./desk.css";
 
+const Invitations = lazy(() => import("./live/Invitations.js"));
 interface Props {
+  invites?: Invites;
+  onHost: () => void;
   board: Board;
   actor: Role;
   busy: boolean;
@@ -35,7 +41,7 @@ function Activity({ events }: Pick<Board, "events">) {
   );
 }
 
-function Header({ actor, onSwitch, busy }: Props) {
+function Header({ board, actor, onSwitch, busy }: Props) {
   return (
     <header>
       <a className="skip" href="#board">
@@ -50,7 +56,7 @@ function Header({ actor, onSwitch, busy }: Props) {
           {playerName(actor)}
         </span>
         <button onClick={onSwitch} disabled={busy}>
-          Switch role
+          {board.live ? "Leave room" : "Switch role"}
         </button>
       </div>
     </header>
@@ -94,6 +100,12 @@ export function Desk(props: Props): ReactElement {
           <a href="#activity">Activity ↓</a>
         </div>
         {feedback}
+        {board.live && <LiveTime board={board} clock={board.live} />}
+        {props.invites && (
+          <Suspense fallback={<p>Preparing invites…</p>}>
+            <Invitations invites={props.invites} />
+          </Suspense>
+        )}
         <div className="layout">
           <Personal active={active} {...props} />
           <Courts

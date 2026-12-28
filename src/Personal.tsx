@@ -6,6 +6,7 @@ interface Props {
   board: Board;
   actor: Role;
   busy: boolean;
+  onHost: () => void;
   onAction: (command: Command) => void;
 }
 function SpotInfo({
@@ -20,8 +21,8 @@ function SpotInfo({
   if (slot.holder !== actor)
     return (
       <p>
-        Queue position {slot.queue.indexOf(actor) + 1}. Refresh to check for a
-        handoff.
+        Queue position {slot.queue.indexOf(actor) + 1}. Check in when it’s your
+        turn.
       </p>
     );
   if (slot.checkedIn) return <p>Checked in. Enjoy your game!</p>;
@@ -80,10 +81,23 @@ export function Personal({
 }: Props & { active: Slot | undefined }): ReactElement {
   if (active) return <Spot {...props} slot={active} />;
   const { actor, board, busy, onAction } = props;
+  if (actor === "warden" && board.live)
+    return (
+      <section className="panel">
+        <h2>Live desk</h2>
+        <p>
+          Players move up automatically after a missed check-in. Close a slot
+          below to reserve it for walk-ins.
+        </p>
+      </section>
+    );
   if (actor === "warden")
     return (
       <section className="panel">
         <h2>Warden controls</h2>
+        <button className="book" disabled={busy} onClick={props.onHost}>
+          Host a two-phone race
+        </button>
         <p>
           Advance demo time to release missed check-ins to the next player in
           line.
