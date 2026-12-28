@@ -1,0 +1,14 @@
+{
+  "entry": [
+    "server/index.ts",
+    "src/main.tsx",
+    "tests/**/*.test.{ts,tsx}",
+    "e2e/**/*.spec.ts"
+  ],
+  "project": [
+    "server/**/*.ts",
+    "src/**/*.{ts,tsx}",
+    "tests/**/*.{ts,tsx}",
+    "e2e/**/*.ts"
+  ]
+}
