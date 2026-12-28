@@ -34,6 +34,8 @@ interface Picker {
   feedback?: ReactElement | null;
   interrupted?: boolean;
   onPractice?: () => void;
+  onEvening?: () => void;
+  returning?: boolean;
 }
 
 function Roles({ busy = false, onSelect }: Picker) {
@@ -66,45 +68,85 @@ function Roles({ busy = false, onSelect }: Picker) {
   );
 }
 
-function PickerPanel(props: Picker) {
-  const { invitation, onPractice, busy, interrupted, feedback } = props;
-  if (invitation)
-    return (
-      <div className="picker">
-        <p className="kicker">Player invitation</p>
-        <h2>The court is ready</h2>
-        <p>
-          Join on this phone. When both players are ready, try to book Court 2
-          at 6 PM together.
-        </p>
-        <button className="book" disabled={busy} onClick={invitation}>
-          Join shared court
-        </button>
-        {feedback}
-        <a href="/">Back to demo access</a>
-      </div>
-    );
+function Invitation({ invitation, busy, feedback }: Picker) {
   return (
     <div className="picker">
-      <p className="kicker">Demo access</p>
-      <h2>{interrupted ? "Connection interrupted" : "Next on Court 2"}</h2>
+      <p className="kicker">Player invitation</p>
+      <h2>The court is ready</h2>
       <p>
-        {interrupted
-          ? "Your last board couldn’t load. Try again when you’re online."
-          : "Student A is late. You’re first in line."}
+        Use this phone for your own student role. Keep the other invitation for
+        a different device.
       </p>
-      {onPractice && (
+      <button className="book" disabled={busy} onClick={invitation}>
+        Join shared court
+      </button>
+      {feedback}
+      <a href="/">Back to demo access</a>
+    </div>
+  );
+}
+
+function Sample({
+  interrupted,
+  onPractice,
+  onEvening,
+  returning,
+  busy,
+}: Picker) {
+  if (interrupted)
+    return (
+      <>
+        <h2>Connection interrupted</h2>
+        <p>Your last board couldn’t load. Try again when you’re online.</p>
         <button className="book" disabled={busy} onClick={onPractice}>
-          {interrupted ? "Reconnect to my board" : "Try the 20-second handoff"}
-          <span aria-hidden="true">→</span>
+          Reconnect to my board
+        </button>
+      </>
+    );
+  if (returning)
+    return (
+      <>
+        <h2>Same list, different player</h2>
+        <p>See the hours each student picked or return to the warden’s desk.</p>
+      </>
+    );
+  return (
+    <>
+      <h2>Who gets 6 PM?</h2>
+      <p>
+        Four groups want to play. Two can only make six. Take the desk and see
+        who fits.
+      </p>
+      {onEvening && (
+        <button className="book" disabled={busy} onClick={onEvening}>
+          Try the 5:30 list <span aria-hidden="true">→</span>
         </button>
       )}
+    </>
+  );
+}
+
+function PickerPanel(props: Picker) {
+  const { invitation, onPractice, busy, interrupted, feedback, returning } =
+    props;
+  if (invitation) return <Invitation {...props} />;
+  return (
+    <div className="picker">
+      <p className="kicker">Court 2 · Demo access</p>
+      <Sample {...props} />
       {feedback}
       <h3>Choose your role</h3>
       <Roles {...props} />
       <p className="hint">
-        Switch roles on one board, or choose Warden to host a two-phone race.
+        {returning
+          ? "The requests and bookings on this list stay put."
+          : "Book, join a queue or host a two-phone room as warden."}
       </p>
+      {onPractice && !interrupted && (
+        <button className="practice" disabled={busy} onClick={onPractice}>
+          Try the 20-second handoff
+        </button>
+      )}
     </div>
   );
 }
@@ -118,7 +160,7 @@ export function Login(props: Picker): ReactElement {
         <h1 className="brand">
           Court <span>Relay</span>
         </h1>
-        <p>Book a court. Keep it in play.</p>
+        <p>Pick every hour you can play.</p>
       </div>
       <PickerPanel {...props} />
     </main>

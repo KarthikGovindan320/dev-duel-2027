@@ -1,10 +1,19 @@
 # Court Relay
 
-**[Open Court Relay](https://court-relay-639026421453.asia-south1.run.app)** · Choose Student A, Student B or Warden. No signup required.
+**[Open Court Relay](https://court-relay-639026421453.asia-south1.run.app)** · Choose **Try the 5:30 list** → **Post 5:30 results**. No signup required.
 
-Two groups can each leave a WhatsApp thread believing they have Court 2. A form can record both requests and still leave the court empty when the winner stays home. Court Relay gives a campus badminton desk one shared booking record and a queue to recover missed check-ins.
+A campus badminton desk has one court and three hours. A can play at six or seven, Mira at seven or eight. Both take the first hour they can. Now B gets out of lab and asks for six. The chat says no, even though eight sits empty.
 
-## Try the handoff
+Court Relay lets each player list every hour they can actually make. The warden posts one result at 5:30 PM. On the same four sample requests, assigning the earliest free choice as each arrives seats **two**. Posting them together seats **three**. B gets six, A seven and Mira eight. Dev also asked for six, after B, so Dev is first on standby. Both columns use the same entries and hours. The counts describe this example only.
+
+## Try the evening list
+
+- **Change the inputs.** Before posting, switch to Student A, untick 7 PM, save and switch back to Warden. A changed request goes to the end of the line. Or close 8 PM with a reason. Compare the two columns after posting.
+- **Test a no-show.** On the posted sample, use **Advance +10 min** three times to open check-in at 6 PM. Switch to B and check in, or advance once more as Warden. At 6:10 PM Dev takes the spot and the desk can check Dev in. The original result stays on screen.
+- **Start from nothing.** From the sample desk, choose **Host a new list**. Scan one invitation per phone. Ask A and B to submit their own hours. Use **Manage walk-ins** to enter Mira and Dev from the desk. Post when ready. A player who goes offline during posting sees the result when the phone reconnects.
+- **Run another scenario.** Use **Replay sample** to get a fresh solo list, or **Open play** to switch to ordinary booking. Each starts a new board.
+
+## Try open play
 
 **One tap.** Choose **Try the 20-second handoff**. Student A has Court 2. You start first in the queue as Student B. Watch the timer, then check in when the court passes to you. This creates a fresh, isolated board and runs the normal booking and no-show rules.
 

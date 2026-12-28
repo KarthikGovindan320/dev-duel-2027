@@ -4,16 +4,20 @@ import { LiveTime } from "./live/LiveTime.js";
 import { Personal } from "./Personal.js";
 import { DeskUpdate } from "./DeskUpdate.js";
 import type { ReactElement } from "react";
-import type { Board, Command, Role } from "./domain/contract.js";
+import type { Board, Command, Role, Slot } from "./domain/contract.js";
 import { Badge } from "./Login.js";
 import { playerName, time } from "./format.js";
+import { Maintenance } from "./Maintenance.js";
 import { Courts } from "./Courts.js";
 import "./desk.css";
 
 const Invitations = lazy(() => import("./live/Invitations.js"));
+const EveningPanel = lazy(() => import("./evening/EveningPanel.js"));
 interface Props {
   invites?: Invites;
   onHost: () => void;
+  onNewList: () => void;
+  onSample: () => void;
   onReset: () => void;
   board: Board;
   actor: Role;
@@ -23,14 +27,37 @@ interface Props {
   onAction: (command?: Command) => void;
 }
 
-function Activity({ board, actor, busy, onReset }: Props) {
-  const { events, live } = board;
+function DemoActions({ board, busy, onSample, onReset }: Props) {
+  if (board.live || board.evening?.shared) return null;
+  return (
+    <div className="actions">
+      {board.evening && (
+        <button disabled={busy} onClick={onSample}>
+          Replay sample
+        </button>
+      )}
+      <button disabled={busy} onClick={onReset}>
+        {board.evening ? "Open play" : "Reset demo"}
+      </button>
+    </div>
+  );
+}
+
+function Activity(props: Props) {
+  const { board, actor } = props;
+  const { events, evening } = board;
   return (
     <section id="activity" tabIndex={-1} className="panel">
       <h2>Activity</h2>
-      {actor === "warden" && <DeskUpdate board={board} />}
+      {actor === "warden" && evening?.result !== null && (
+        <DeskUpdate board={board} />
+      )}
       {events.length === 0 ? (
-        <p>Bookings, queue changes and missed check-ins will appear here.</p>
+        <p>
+          {evening
+            ? "Requests and results will appear here."
+            : "Bookings, queue changes and missed check-ins will appear here."}
+        </p>
       ) : (
         <ol>
           {events.toReversed().map(({ minute, text }, index) => (
@@ -41,11 +68,7 @@ function Activity({ board, actor, busy, onReset }: Props) {
           ))}
         </ol>
       )}
-      {!live && (
-        <button disabled={busy} onClick={onReset}>
-          Reset demo
-        </button>
-      )}
+      <DemoActions {...props} />
     </section>
   );
 }
@@ -65,17 +88,17 @@ function Header({ board, actor, onSwitch, busy }: Props) {
           {playerName(actor)}
         </span>
         <button onClick={onSwitch} disabled={busy}>
-          {board.live ? "Leave room" : "Switch role"}
+          {board.live || board.evening?.shared ? "Leave room" : "Switch role"}
         </button>
       </div>
     </header>
   );
 }
 
-function Toolbar({ board, busy, onAction }: Props) {
+function Toolbar({ board, busy, onAction, onNewList, actor }: Props) {
   return (
     <div className="toolbar">
-      <h1>Court board</h1>
+      <h1>{board.evening ? "Evening list" : "Court board"}</h1>
       <p className="clock">
         Demo time <strong>{time(board.minute)}</strong>
       </p>
@@ -99,13 +122,32 @@ function Toolbar({ board, busy, onAction }: Props) {
         Refresh
       </button>
       <a href="#activity">Activity ↓</a>
+      {board.evening?.shared === false && actor === "warden" && (
+        <button className="host-list" disabled={busy} onClick={onNewList}>
+          Host a new list
+        </button>
+      )}
     </div>
   );
 }
 
+function Schedule({ active, ...props }: Props & { active: Slot | undefined }) {
+  if (props.board.evening?.result === null) return <Maintenance {...props} />;
+  return (
+    <>
+      {!props.board.evening && <Personal active={active} {...props} />}
+      <Courts active={active} {...props} />
+    </>
+  );
+}
+
+function showInvites(board: Board) {
+  return board.evening ? !board.evening.result : board.events.length === 0;
+}
+
 /** Keep the current reservation and demo clock accessible above the mobile schedule. */
 export function Desk(props: Props): ReactElement {
-  const { board, actor, busy, onAction, feedback } = props;
+  const { board, actor, busy, feedback } = props;
   const active = board.slots.find(
     (slot) => slot.holder === actor || slot.queue.includes(actor),
   );
@@ -127,19 +169,33 @@ export function Desk(props: Props): ReactElement {
           <Suspense fallback={<p>Preparing invites…</p>}>
             <Invitations
               invites={props.invites}
-              expanded={board.events.length === 0}
+              expanded={showInvites(board)}
+              evening={!!board.evening}
             />
           </Suspense>
         )}
-        <div className="layout">
-          <Personal active={active} {...props} />
-          <Courts
-            board={board}
-            active={active}
-            actor={actor}
-            busy={busy}
-            onAction={onAction}
-          />
+        {board.evening?.result && (
+          <div className="current">
+            <Personal active={active} {...props} />
+          </div>
+        )}
+        {board.evening && (
+          <Suspense fallback={<p>Loading the list…</p>}>
+            <EveningPanel
+              board={board}
+              evening={board.evening}
+              actor={actor}
+              busy={busy}
+              onAction={props.onAction}
+            />
+          </Suspense>
+        )}
+        <div
+          className={
+            board.evening?.result === null ? "layout pending" : "layout"
+          }
+        >
+          <Schedule active={active} {...props} />
           <Activity {...props} />
         </div>
       </main>

@@ -16,7 +16,22 @@ const login = z.strictObject({ role });
 const empty = z.strictObject({});
 const join = z.strictObject({ token: z.string().min(1) });
 const pollsPerMinute = 180;
+const actionsPerMinute = 60;
 const created = 201;
+
+// Campus Wi-Fi can put an entire hall behind one IP. Keep login and room
+// creation IP-limited, but one player must not use up another's check-ins.
+const actions = {
+  config: {
+    rateLimit: {
+      max: actionsPerMinute,
+      keyGenerator(request: FastifyRequest) {
+        const session = readSession(request);
+        return session ? session.id + "/" + session.actor : request.ip;
+      },
+    },
+  },
+};
 const allowedActor: Record<Command["kind"], "student" | "warden"> = {
   request: "student",
   walkin: "warden",
@@ -143,7 +158,7 @@ export function registerRoutes(
     return publicBoard.parse(await store.read(id));
   });
 
-  app.post("/api/action", async (request, reply) => {
+  app.post("/api/action", actions, async (request, reply) => {
     const { id, actor } = requireSession(request);
     const input = parse(command, request.body);
     const group = actor === "warden" ? "warden" : "student";

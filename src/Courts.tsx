@@ -15,7 +15,13 @@ interface CourtProps extends Controls {
 const minReason = 3;
 const maxReason = 120;
 
-function Closure({ slot, busy, onAction }: Controls & { slot: Slot }) {
+/** Use a reasoned closure both before and after the evening is posted. */
+export function Closure({
+  slot,
+  busy,
+  onAction,
+  pending,
+}: Controls & { slot: Slot; pending?: boolean }): ReactElement {
   const [reason, setReason] = useState("");
   const [editing, setEditing] = useState(false);
   return (
@@ -39,8 +45,10 @@ function Closure({ slot, busy, onAction }: Controls & { slot: Slot }) {
         >
           <label htmlFor={slot.id}>Reason for closure</label>
           <p id={`hint-${slot.id}`}>
-            This clears the booking and queue. Enter {minReason}–{maxReason}{" "}
-            characters.
+            {pending
+              ? "This removes the hour from the list."
+              : "This clears the booking and queue."}{" "}
+            Enter {minReason}–{maxReason} characters.
           </p>
           <input
             id={slot.id}

@@ -85,7 +85,7 @@ it("returns only public board fields and never leaks storage errors or grants fa
   );
 });
 
-it("bounds writes across API routes per IP and returns Retry-After", async () => {
+it("bounds session creation across API routes per IP and returns Retry-After", async () => {
   const { url, login, post, store } = await boot();
   const asset = await fetch(url + "/missing-asset");
   expect(asset.headers.get("x-ratelimit-limit")).toBe("1200");
@@ -100,4 +100,28 @@ it("bounds writes across API routes per IP and returns Retry-After", async () =>
   await expectError(limited, 429, "Too many requests");
   expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
   expect(store.read).toHaveBeenCalledTimes(120);
+  const action = await post(
+    "/api/action",
+    { kind: "checkin", slot: "2" },
+    cookie,
+  );
+  expect(action.status).toBe(200);
+});
+
+it("keeps check-ins available to other signed roles and rooms on one network", async () => {
+  const { login, post, store } = await boot();
+  const first = cookieOf(await login("A"));
+  const sameRoom = cookieOf(await login("B", first));
+  const second = cookieOf(await login("A"));
+  const submit = (cookie: string) =>
+    post("/api/action", { kind: "checkin", slot: "2" }, cookie);
+  for (let index = 0; index < 60; index++) {
+    const response = await submit(first);
+    expect(response.status).toBe(200);
+    await response.body?.cancel();
+  }
+  await expectError(await submit(first), 429, "Too many requests");
+  for (const cookie of [sameRoom, second])
+    expect((await submit(cookie)).status).toBe(200);
+  expect(store.act).toHaveBeenCalledTimes(62);
 });

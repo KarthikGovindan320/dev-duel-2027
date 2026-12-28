@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { LoadBoard } from "./client.js";
 import { Login } from "./Login.js";
-import { roomClient, type Connect, type Start } from "./live/rooms.js";
+import {
+  roomClient,
+  type Access,
+  type Connect,
+  type Start,
+} from "./live/rooms.js";
 import { useBoard, type Notice } from "./useBoard.js";
 import { Desk } from "./Desk.js";
 
@@ -51,21 +56,21 @@ export function App({
     initial,
   );
   const [interrupted, setInterrupted] = useState(!!initial.interrupted);
+  const [returning, setReturning] = useState(false);
   const token = new URLSearchParams(location.hash.slice(1)).get("join");
   const feedback = status(busy, notice);
+  function open(access: Access) {
+    return () => {
+      void enter(access);
+    };
+  }
   if (!session)
     return (
       <Login
-        invitation={
-          token
-            ? () => {
-                void enter({ token });
-              }
-            : undefined
-        }
-        onPractice={() => {
-          void enter(interrupted ? "resume" : "practice");
-        }}
+        invitation={token ? open({ token }) : undefined}
+        onPractice={open(interrupted ? "resume" : "practice")}
+        returning={returning}
+        onEvening={open("evening")}
         interrupted={interrupted}
         busy={busy}
         onSelect={(role) => {
@@ -81,14 +86,13 @@ export function App({
       feedback={feedback}
       onSwitch={() => {
         setInterrupted(false);
+        setReturning(session.board.evening?.shared === false);
         leave();
       }}
-      onHost={() => {
-        void enter("room");
-      }}
-      onReset={() => {
-        void enter("reset");
-      }}
+      onHost={open("room")}
+      onNewList={open("host")}
+      onSample={open("evening")}
+      onReset={open("reset")}
       onAction={(command) => {
         void submit(session.actor, command);
       }}

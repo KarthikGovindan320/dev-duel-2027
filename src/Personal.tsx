@@ -97,13 +97,12 @@ export function Personal({
     return (
       <section className="panel">
         <h2>Warden controls</h2>
-        <button className="book" disabled={busy} onClick={props.onHost}>
-          Host a two-phone race
-        </button>
-        <p>
-          Advance demo time to release missed check-ins to the next player in
-          line.
-        </p>
+        {!board.evening && (
+          <button className="book" disabled={busy} onClick={props.onHost}>
+            Host a two-phone race
+          </button>
+        )}
+        <p>Missed check-ins pass to the next player in line.</p>
         {board.slots.some((slot) => slot.end > board.minute) ? (
           <button
             className="book"
@@ -121,7 +120,9 @@ export function Personal({
     );
   return (
     <section className="panel guide">
-      <h2>Your spot</h2>
+      <h2>
+        {board.evening ? "No current booking or queue spot" : "Your spot"}
+      </h2>
       <p>
         One booking or queue spot at a time. Miss check-in and the next player
         gets the court.

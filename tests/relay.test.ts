@@ -7,7 +7,7 @@ import { publicBoard } from "../server/http/board.js";
 import { cookieOf } from "./http-helpers.js";
 import { pool } from "./store-database.js";
 
-it("serializes two HTTP servers racing for Court 2 and hands off the missed booking", async () => {
+async function replicas() {
   const origin = "https://relay.example";
   const config = loadConfig({
     ORIGIN: origin,
@@ -25,7 +25,11 @@ it("serializes two HTTP servers racing for Court 2 and hands off the missed book
         body: JSON.stringify(body),
       });
   }
-  const [left, right] = await Promise.all([replica(), replica()]);
+  return Promise.all([replica(), replica()]);
+}
+
+it("serializes two HTTP servers racing for Court 2 and hands off the missed booking", async () => {
+  const [left, right] = await replicas();
   const a = cookieOf(await left("login", { role: "A" }));
   const b = cookieOf(await right("login", { role: "B" }, a));
   const staff = cookieOf(await left("login", { role: "warden" }, b));
@@ -64,4 +68,48 @@ it("serializes two HTTP servers racing for Court 2 and hands off the missed book
   expect(
     publicBoard.parse(await closure.json()).slots.find((s) => s.id === slot),
   ).toMatchObject({ holder: null, closed: "Roof leak" });
+});
+
+it("commits exactly one version of a contested evening across independent servers", async () => {
+  const [desk, phone] = await replicas();
+  const created = await desk("evening", {});
+  const cookie = cookieOf(created);
+  const snapshot = publicBoard.parse(
+    ((await created.json()) as { board: unknown }).board,
+  );
+  const revision = snapshot.evening?.revision;
+  expect(revision).toBe(4);
+  const publish = { kind: "publish", revision };
+  const race = await Promise.all([
+    desk("action", publish, cookie),
+    phone("action", publish, cookie),
+  ]);
+  expect(race.map((response) => response.status).sort()).toEqual([200, 409]);
+  const read = async () =>
+    publicBoard.parse(
+      ((await (await phone("resume", {}, cookie)).json()) as { board: unknown })
+        .board,
+    );
+  const board = await read();
+  expect(board.evening?.revision).toBe(5);
+  expect(
+    board.events.filter((event) =>
+      event.text.includes("posted the evening list"),
+    ),
+  ).toHaveLength(1);
+  expect(board.slots.map((s) => s.holder)).toEqual(["B", "A", "Mira"]);
+  const frozen = board.evening?.result;
+  expect(
+    frozen?.decisions.filter((decision) => decision.firstFree),
+  ).toHaveLength(2);
+  expect(frozen?.decisions.filter((decision) => decision.slot)).toHaveLength(3);
+  const close = await desk(
+    "action",
+    { kind: "close", slot: "c2-18", reason: "Net post loose" },
+    cookie,
+  );
+  expect(close.status).toBe(200);
+  const later = await read();
+  expect(later.slots.map((s) => s.holder)).toEqual([null, "A", "Mira"]);
+  expect(later.evening?.result).toEqual(frozen);
 });

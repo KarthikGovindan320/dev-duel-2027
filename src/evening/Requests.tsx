@@ -154,7 +154,7 @@ export function RequestAction(props: PanelProps): ReactElement {
       >
         Post 5:30 results <span aria-hidden="true">→</span>
       </button>
-      <small>Posting ends requests and moves the clock to 5:30 PM.</small>
+      <small>Posting closes requests at 5:30 PM.</small>
     </>
   );
 }

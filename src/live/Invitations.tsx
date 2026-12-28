@@ -43,8 +43,10 @@ function Ticket({ actor, token }: { actor: string; token: string }) {
 export default function Invitations({
   invites,
   expanded = true,
+  evening = false,
 }: {
   expanded?: boolean;
+  evening?: boolean;
   invites: Invites;
 }): ReactElement {
   return (
@@ -52,8 +54,10 @@ export default function Invitations({
       <summary>Invite two players</summary>
       <div>
         <p>
-          Scan one code per phone. Links last 10 minutes. Both players should
-          book Court 2 at 6 PM together.
+          Scan one code per phone. Links last 10 minutes.{" "}
+          {evening
+            ? "Each player picks their hours. Wait for both requests before posting."
+            : "Both players should book Court 2 at 6 PM together."}
         </p>
         <Ticket actor="A" token={invites.A} />
         <Ticket actor="B" token={invites.B} />

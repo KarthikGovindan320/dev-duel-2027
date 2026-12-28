@@ -158,6 +158,15 @@
   font-size: 1.25rem;
   margin-top: 1.5rem;
 }
+.picker .practice {
+  margin-top: 0.7rem;
+  width: 100%;
+  border: 0;
+  color: var(--action);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  background: var(--paper);
+}
 .picker > button span {
   font-size: 1.4rem;
 }

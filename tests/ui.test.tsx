@@ -65,7 +65,7 @@ it("books, checks in and cancels by keyboard with only one active spot", async (
   );
   await user.tab();
   expect(document.activeElement).toBe(
-    screen.getByText("Try the 20-second handoff"),
+    screen.getByRole("button", { name: "Try the 5:30 list" }),
   );
   await user.tab();
   await user.keyboard("{Enter}");

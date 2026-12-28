@@ -406,3 +406,79 @@ button.danger:disabled {
   color: var(--action);
   font-variant-numeric: tabular-nums;
 }
+.maintenance summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  color: var(--action);
+  font-weight: bold;
+}
+.current {
+  margin-block: 0 1rem;
+}
+.current .panel {
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.current .panel h2 {
+  font-size: 1.25rem;
+}
+.current p {
+  flex: auto;
+}
+.current .guide {
+  background: var(--active);
+  color: var(--action);
+}
+.current .guide p {
+  color: var(--ink);
+}
+@media (max-width: 44rem) {
+  .current .panel {
+    padding: 0.8rem 1rem;
+  }
+  .current .panel p {
+    font-size: 0.95rem;
+  }
+  .current .actions,
+  .current .panel > button {
+    width: 100%;
+  }
+}
+.maintenance .actions {
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+.maintenance button {
+  margin-inline-start: auto;
+}
+.maintenance form {
+  flex-basis: 100%;
+}
+.layout.pending {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pending #activity:only-child {
+  grid-column: 1/-1;
+}
+.wrap:has(.evening) .courts {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 44rem) {
+  .toolbar:has(.host-list) {
+    padding-block: 0.6rem;
+  }
+  .toolbar:has(.host-list) a {
+    display: none;
+  }
+  .toolbar .host-list {
+    grid-area: 2/2;
+  }
+  .toolbar:has(.host-list) button {
+    padding-inline: 0.65rem;
+    font-size: 0.92rem;
+  }
+}

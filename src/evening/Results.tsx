@@ -41,7 +41,7 @@ export function Score(props: Posted): ReactElement {
         shift players between listed hours to fit more in.
       </p>
       <small>
-        Original results only. See the board below for live bookings.
+        These are the original results. Current bookings can change.
       </small>
     </>
   );
