@@ -1,21 +1,20 @@
 # Court Relay · evidence map
 
-Planned rows stay pending until verified.
+Focus area 5 covers shared resources. The pilot handles a campus badminton desk, two courts and two evening hours. Students can compete for a slot, queue and check in. A warden can protect walk-in time.
 
-| Requirement                                         | Implementation                        | Verification                                                   |
-| --------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------- |
-| One real workflow, people and switching cost        | README.md, badminton desk and players | Reproduce two conflicting claims and a missed check-in         |
-| Functional web app, custom backend, no BaaS         | Fastify and PostgreSQL (pending)      | Built app through real HTTP                                    |
-| Booking without double bookings                     | Transactional slot owner (pending)    | Concurrent claims yield one winner                             |
-| No-shows and non-response                           | FIFO and timed release (pending)      | Advance time through two deadlines                             |
-| Misuse, spam, duplicates and trust                  | Demo isolation and quota (pending)    | Reject cross-session access and duplicate claims               |
-| Partial adoption, admin override                    | Warden closure (pending)              | Block a court for walk-ins and inspect reason                  |
-| Notifications                                       | Board activity (pending)              | Displaced user sees reason after refresh                       |
-| Phone usability and accessibility                   | Responsive board (pending)            | Keyboard and axe in three browser profiles                     |
-| Code quality, secure database, API design           | CODE_QUALITY.md, SECURITY.md          | npm run check and CI                                           |
-| Original work after Dec 17, incremental history     | git log                               | Verify dates and public GitHub creation time before submission |
-| AI disclosure, library credit and sample data       | README.md                             | Review dependencies and fixtures                               |
-| Setup, stack, architecture and trade-offs           | README.md and docs/adr                | Clean checkout rehearsal                                       |
-| Live deployment and 2–5 minute video                | Pending                               | Open both signed out and complete full journey                 |
-| Register 1–4 people and submit by Dec 29            | Team checklist                        | Confirm receipt and public repository                          |
-| Live edge case, individual walkthrough, 10× scaling | Pending rehearsal                     | Explain locks, abuse, pool saturation and failure recovery     |
+| Requirement                                     | Implementation                                                             | Evidence                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| One workflow and a reason to switch             | [Two claims in chat](README.md)                                            | [Try the handoff](README.md#try-the-handoff)                       |
+| Working custom backend                          | [Fastify API](docs/api.md) and [PostgreSQL](docs/storage.md)               | tests/relay.test.ts exercises two replicas                         |
+| One booking per court and one claim per student | Session row lock and unique constraints                                    | tests/store.test.ts and tests/domain.property.test.ts              |
+| No-shows and non-response                       | Timed FIFO release with a fresh check-in window                            | tests/store-live.test.ts covers late actions and delayed reads     |
+| Spam, duplicates, trust                         | Signed roles and invitations, bounded input, separate quotas               | tests/http-room.test.ts and [pilot limits](README.md#pilot-limits) |
+| Walk-ins and override                           | Staff closure with a visible reason                                        | e2e/handoff.spec.ts verifies displacement on both devices          |
+| Notifications                                   | Live board, promotion prompt and retry after disconnect                    | tests/live-ui.test.tsx and e2e/handoff.spec.ts                     |
+| Phone and keyboard use                          | [Interface](docs/ui.md) and [accessibility](ACCESSIBILITY.md)              | Playwright, axe and tests/login.test.tsx                           |
+| Design and quality                              | [Decisions](docs/adr), [quality](CODE_QUALITY.md), [security](SECURITY.md) | [Tests](TESTING.md) and [budgets](EFFICIENCY.md)                   |
+| Disclosure and setup                            | [README](README.md)                                                        | AI tools, packages, sample data and local startup                  |
+| Originality                                     | Incremental Git history                                                    | Verify public repository creation after Dec 17 before submission   |
+| Deployment and video                            | Pending                                                                    | Open live URL signed out and verify complete 2–5 minute recording  |
+| Team and submission                             | Pending confirmation                                                       | Verify registration for 1–4 members and receipt by Dec 29          |
+| Finale                                          | [Transaction model](docs/storage.md) and [scaling limits](EFFICIENCY.md)   | Rehearse deployed race and individual code walkthrough             |

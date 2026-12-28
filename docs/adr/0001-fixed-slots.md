@@ -1,3 +1,3 @@
 # Fixed court slots
 
-Accepted. The desk offers whole hours. One row for each court and start time gives contenders the same row to lock. Arbitrary durations and recurring bookings are outside this pilot.
+Accepted. The desk offers whole hours. Each court and start time has one row. The transaction locks the parent session so that a student racing for two different courts can still hold only one claim. Arbitrary durations and recurring bookings are outside this pilot.

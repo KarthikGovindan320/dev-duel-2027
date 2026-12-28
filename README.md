@@ -2,7 +2,19 @@
 
 Two groups can each leave a WhatsApp thread believing they have Court 2. A form can record both requests and still leave the court empty when the winner stays home. Court Relay gives a campus badminton desk one shared booking record and a queue to recover missed check-ins.
 
-**Build status** — Foundation only. The role picker and health endpoint run locally. Booking, public deployment and the submission video are pending.
+## Try the handoff
+
+**One browser.** As Student A, book Court 2 at 6 PM. Switch to Student B and join its queue. Switch to Warden and advance ten minutes. Student B can now check in. The activity list shows when A missed the deadline and B took over.
+
+**Two phones and a host.** On a shared HTTPS deployment, choose Warden and **Host a two-phone race**. Scan one invitation per phone and tap **Join shared court**. Both players tap **Book** for the same 6 PM court. Only one gets it. The other joins the queue. Take the winner offline without checking in. After 20 seconds the next player gets a ten-minute demo window to check in. Reconnect the first phone to compare activity, then close the slot as Warden and give a reason. A localhost link only works on the host machine.
+
+**Why switch?** Students can see whether they hold a court or a queue position without waiting for the group admin. The desk can start with a single court and close slots for walk-ins. Someone still has to keep the physical desk and board in agreement.
+
+## Pilot limits
+
+All roles are fictional. Check-in is self-reported. A role link can be reused for ten minutes, so share it with one person. Use separate browser profiles or devices because tabs share a cookie. Leaving a shared room and picking a role starts a fresh solo board. Keep the host tab open. Live boards check for changes every two seconds while open. A closed browser gets no alert and the server applies overdue transitions at the next read or write.
+
+The working build has been tested locally. Public deployment and the submission video are pending.
 
 | Review                            | Evidence                                |
 | --------------------------------- | --------------------------------------- |
@@ -15,21 +27,29 @@ Two groups can each leave a WhatsApp thread believing they have Court 2. A form 
 
 ## Local setup
 
-Use Node 24 and an empty local PostgreSQL database. Set DATABASE_URL to its PostgreSQL URI, ORIGIN to the exact browser origin (default local address http://localhost:8080) and COOKIE_SECRET to a fresh random value of at least 32 characters.
+Use Node 24 and PostgreSQL 16. The example assumes Linux socket authentication and permission to create a database and schemas. Set DATABASE_URL to its PostgreSQL URI, ORIGIN to the exact browser origin (default local address http://localhost:8080) and COOKIE_SECRET to a fresh random value of at least 32 characters.
 
 ```sh
+createdb court_relay
+export DATABASE_URL="postgres:///court_relay?host=/var/run/postgresql"
+export ORIGIN=http://localhost:8080
+export COOKIE_SECRET="$(openssl rand -hex 32)"
 npm ci
 npm run check
 npm start
 ```
 
-Run `npm run e2e` against the running server with Playwright Chromium installed.
+Open http://localhost:8080. In a second terminal, run `npx playwright install chromium` and `npm run e2e`. The server creates its tables at startup. Use a disposable database for tests.
 
 ```mermaid
 flowchart LR
   Browser[React + TypeScript] --> API[Fastify on Node]
   API --> DB[(PostgreSQL)]
 ```
+
+Fastify checks the signed role and validates every command. PostgreSQL locks one demo session through the clock update, booking decision and activity write. This serializes two attempts even on separate API replicas. At ten times the traffic, watch connection wait time and polling volume first. A busy campus would need finer locks with a consistent acquisition order for student and court records.
+
+Read the [API](docs/api.md), [transaction model](docs/storage.md), [browser walkthrough](docs/ui.md) and [architecture decisions](docs/adr).
 
 ## Credits and disclosure
 
