@@ -4,6 +4,10 @@ export const schema = `
     minute integer NOT NULL CHECK (minute BETWEEN 0 AND 1440 AND minute % 10 = 0)
   );
 
+  ALTER TABLE demo_sessions
+    ADD COLUMN IF NOT EXISTS live boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS next_tick_at bigint;
+
   CREATE TABLE IF NOT EXISTS court_slots (
     session_id uuid REFERENCES demo_sessions ON DELETE CASCADE,
     id text NOT NULL,
