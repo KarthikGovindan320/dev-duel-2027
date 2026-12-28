@@ -1,13 +1,27 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { role, type Store } from "../../src/domain/contract.js";
+import {
+  command,
+  role,
+  type Command,
+  type Store,
+} from "../../src/domain/contract.js";
 import { publicBoard } from "./board.js";
 import { HttpError } from "./errors.js";
 import { readSession, requireSession, setSession } from "./session.js";
 
 const login = z.strictObject({ role });
 const noQuery = z.strictObject({});
+const created = 201;
+const allowedActor: Record<Command["kind"], "student" | "warden"> = {
+  book: "student",
+  queue: "student",
+  cancel: "student",
+  checkin: "student",
+  advance: "warden",
+  close: "warden",
+};
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
@@ -38,5 +52,16 @@ export function registerRoutes(
   app.get("/api/board", async (request) => {
     const { id } = requireSession(request);
     return publicBoard.parse(await store.read(id));
+  });
+
+  app.post("/api/action", async (request, reply) => {
+    const { id, actor } = requireSession(request);
+    const input = parse(command, request.body);
+    const group = actor === "warden" ? "warden" : "student";
+    if (allowedActor[input.kind] !== group) throw new HttpError("forbidden");
+
+    const board = publicBoard.parse(await store.act(id, actor, input));
+    if (input.kind === "book") void reply.code(created);
+    return board;
   });
 }
