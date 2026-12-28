@@ -14,7 +14,30 @@ const slot = z.object({
   closed: z.string().nullable(),
 });
 
+const hour = z.string().nullable();
+const evening = z.object({
+  shared: z.boolean(),
+  revision: z.int().nonnegative(),
+  entries: z.array(
+    z.object({ student: z.string(), choices: z.array(z.string()) }),
+  ),
+  result: z
+    .object({
+      open: z.array(z.string()),
+      decisions: z.array(
+        z.object({
+          student: z.string(),
+          slot: hour,
+          firstFree: hour,
+          standby: hour,
+        }),
+      ),
+    })
+    .nullable(),
+});
+
 export const publicBoard: z.ZodType<Board> = z.object({
+  evening: evening.exactOptional(),
   live: z
     .object({ nextTickAt: z.int().nullable(), serverNow: z.int() })
     .exactOptional(),

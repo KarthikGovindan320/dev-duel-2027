@@ -9,7 +9,13 @@ export interface Room {
   invites?: Invites;
 }
 export type Access =
-  "room" | "practice" | "resume" | "reset" | { token: string };
+  | "room"
+  | "practice"
+  | "resume"
+  | "reset"
+  | "evening"
+  | "host"
+  | { token: string };
 export type Connect = (access: Access) => Promise<Room>;
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -36,19 +42,29 @@ async function post(send: typeof fetch, access: Access) {
 
 function seat(access: Access, role: unknown): Role {
   if (role === "A" || role === "B") return role;
-  if ((access === "reset" || access === "resume") && role === "warden")
+  if (
+    (access === "reset" || access === "resume" || access === "evening") &&
+    role === "warden"
+  )
     return role;
   throw new Error("Invalid role");
+}
+
+function hosting(access: Access, role: unknown, board: Board) {
+  return (
+    access === "room" ||
+    access === "host" ||
+    (access === "resume" &&
+      role === "warden" &&
+      (board.live ?? board.evening?.shared))
+  );
 }
 
 /** The server alone chooses the identity for a join or restored session. */
 export function roomClient(send: typeof fetch): Connect {
   return async (access) => {
     const { board, role, invites } = await post(send, access);
-    if (
-      access === "room" ||
-      (access === "resume" && role === "warden" && board.live)
-    ) {
+    if (hosting(access, role, board)) {
       if (!invitation(invites)) throw new Error("Invalid invitations");
       return { actor: "warden", board, invites };
     }

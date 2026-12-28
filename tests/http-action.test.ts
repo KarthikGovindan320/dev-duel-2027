@@ -7,18 +7,22 @@ import {
 import { board, boot, cookieOf, expectError } from "./http-helpers.js";
 
 const student: Command[] = [
+  { kind: "request", choices: ["c2-18"], revision: 1 },
   { kind: "book", slot: "2" },
   { kind: "queue", slot: "2" },
   { kind: "cancel", slot: "2" },
   { kind: "checkin", slot: "2" },
 ];
 const warden: Command[] = [
+  { kind: "publish", revision: 1 },
+  { kind: "walkin", student: "Mira", choices: [], revision: 2 },
+  { kind: "desk", operation: "checkin", student: "Dev", revision: 3 },
   { kind: "advance" },
   { kind: "close", slot: "2", reason: "Maintenance" },
 ];
 
 it.each(["A", "B", "warden"])(
-  "enforces all six commands for %s using the signed actor",
+  "enforces all commands for %s using the signed actor",
   async (actor) => {
     const { login, post, store } = await boot();
     const initial = cookieOf(await login(actor === "warden" ? "B" : "warden"));

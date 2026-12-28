@@ -36,6 +36,48 @@ function isEvent(value: unknown) {
   );
 }
 
+function strings(value: unknown) {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
+}
+function isEntry(value: unknown) {
+  return (
+    fields(value) &&
+    typeof value["student"] === "string" &&
+    strings(value["choices"])
+  );
+}
+function isDecision(value: unknown) {
+  return (
+    fields(value) &&
+    typeof value["student"] === "string" &&
+    isName(value["slot"]) &&
+    isName(value["firstFree"]) &&
+    isName(value["standby"])
+  );
+}
+function isPublication(value: unknown) {
+  return (
+    value === null ||
+    (fields(value) &&
+      strings(value["open"]) &&
+      Array.isArray(value["decisions"]) &&
+      value["decisions"].every(isDecision))
+  );
+}
+function validEvening(evening: unknown) {
+  if (evening === undefined) return true;
+  if (!fields(evening)) return false;
+  return (
+    typeof evening["shared"] === "boolean" &&
+    Number.isSafeInteger(evening["revision"]) &&
+    Array.isArray(evening["entries"]) &&
+    evening["entries"].every(isEntry) &&
+    isPublication(evening["result"])
+  );
+}
+
 function validClock(clock: unknown) {
   return (
     clock === undefined ||
@@ -52,6 +94,7 @@ export function isBoard(value: unknown): value is Board {
   const { minute, slots, events } = value;
   return (
     validClock(value["live"]) &&
+    validEvening(value["evening"]) &&
     typeof minute === "number" &&
     Array.isArray(slots) &&
     slots.every(isSlot) &&

@@ -24,6 +24,9 @@ export const board: Board = {
 
 export async function boot(origin = "http://localhost:8080") {
   const store = {
+    openEvening: vi
+      .fn<NonNullable<Store["openEvening"]>>()
+      .mockResolvedValue(board),
     openLive: vi.fn<NonNullable<Store["openLive"]>>().mockResolvedValue(board),
     read: vi.fn<Store["read"]>().mockResolvedValue(board),
     act: vi.fn<Store["act"]>().mockResolvedValue(board),

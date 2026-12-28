@@ -6,7 +6,7 @@
 | Read a private board with a signed, expiring cookie         | `GET /api/board` and `server/http/session.ts`        | `tests/http-session.test.ts` checks missing, changed, malformed and expired cookies        |
 | Require same-origin JSON, strict input and bounded requests | `server/app.ts` and `server/http/routes.ts`          | `tests/http-boundary.test.ts` exercises the parser, origin and limiter                     |
 | Return only board fields and safe errors                    | `server/http/board.ts` and `server/http/errors.ts`   | `tests/http-boundary.test.ts` checks nested fields and failed reads                        |
-| Authorize commands and report booking and conflict outcomes | `POST /api/action` in `server/http/routes.ts`        | `tests/http-action.test.ts` covers all 18 role and command combinations and store failures |
+| Authorize commands and report booking and conflict outcomes | `POST /api/action` in `server/http/routes.ts`        | `tests/http-action.test.ts` covers all 30 role and command combinations and store failures |
 | Require a store and reject anonymous reads                  | `createApp(config, store)`                           | `tests/server.test.ts` uses an in-memory store                                             |
 | Create a fresh room and bind each invite to one student     | `server/http/routes.ts` and `server/http/invites.ts` | `tests/http-room.test.ts` checks room isolation, audience, tampering and expiry            |
 | Keep polling independent of writes                          | `GET /api/board` route limiter                       | `tests/http-room.test.ts` polls from three clients and submits an action                   |
@@ -18,6 +18,23 @@ Send `POST /api/login` with `{"role":"A"}`, `{"role":"B"}` or `{"role":"warden"}
 A successful login sets the host-only `relay` cookie for `/api` with `HttpOnly`, `SameSite=Strict` and a one-hour lifetime. The configured HTTPS origin enables `Secure` even behind TLS termination. The signature covers the UUID, role and expiration time. Logging in renews the lifetime. A previously issued cookie remains valid until its own expiry.
 
 Send `GET /api/board` with the cookie for the current board (**200**). Board responses use `Cache-Control: no-store`. The server selects public fields at every level before sending JSON.
+
+## Posting an evening
+
+- `POST /api/evening` with `{}` opens a new solo sample as the warden and returns **201** with `{board, role}`. Switch roles through the normal login endpoint to use the same sample.
+- `POST /api/host` with `{}` requires a signed warden. It creates a fresh, empty evening and returns **201** with `{board, role, invites}`. Join with the same signed tokens as a timed room. The warden sets the demo clock by posting the results and then advancing through check-in. An evening never starts the accelerated timer.
+- `board.evening` contains `shared`, `revision`, the ordered `entries`, and a nullable `result`. The result freezes the open hours and the actual, first-free and standby decisions at posting. Read current holders from `board.slots` after any subsequent release or closure.
+
+Send the current `revision` with every evening-specific command. A stale request returns **409** and must be reviewed against a fresh board. Send all accepted hours in one request. An empty list withdraws an existing request. A replacement joins the end of the line. An ordinary booking before posting is a conflict. The warden can close hours with a reason before or after posting.
+
+| Role   | Command example                                                       | Status |
+| ------ | --------------------------------------------------------------------- | ------ |
+| A or B | `{"kind":"request","choices":["c2-18","c2-19"],"revision":0}`         | 200    |
+| Warden | `{"kind":"walkin","student":"Mira","choices":["c2-20"],"revision":1}` | 200    |
+| Warden | `{"kind":"publish","revision":2}`                                     | 200    |
+| Warden | `{"kind":"desk","student":"Mira","operation":"cancel","revision":3}`  | 200    |
+
+The only walk-ins are Mira and Dev. Desk operations include `checkin` during the player's window and `cancel` for a current booking or queue place. See [HTTP tests](../tests/http-evening.test.ts) and [the signed role matrix](../tests/http-action.test.ts).
 
 ## Sharing a room
 

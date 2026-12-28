@@ -1,5 +1,5 @@
 import type { Board, Slot } from "../domain/contract.js";
-import { playerName } from "../format.js";
+import { playerName, time } from "../format.js";
 import type { Room } from "./rooms.js";
 
 function loss(
@@ -33,17 +33,32 @@ function hasSpot(slot: Slot, actor: string) {
   return slot.holder === actor || slot.queue.includes(actor);
 }
 
+function nextStep(slot: Slot, minute: number) {
+  return minute < slot.start
+    ? "Check in at " + time(slot.start) + "."
+    : "Check in now.";
+}
+
+function justPosted(board: Board, next: Board) {
+  return board.evening?.result === null && next.evening?.result;
+}
+
 /** Compare roles on the two confirmed snapshots, including after a disconnect. */
 export function change(
   { actor, board }: Room,
   next: Board,
 ): { message: string; error: boolean } | null | undefined {
+  if (justPosted(board, next))
+    return {
+      message: "The 5:30 PM results are posted. Check the court board.",
+      error: false,
+    };
   const prior = board.slots.find((slot) => hasSpot(slot, actor));
   const current = next.slots.find((s) => s.id === prior?.id);
   if (prior && current) {
     if (prior.holder !== actor && current.holder === actor)
       return {
-        message: prior.court + " is yours. Check in now.",
+        message: prior.court + " is yours. " + nextStep(current, next.minute),
         error: false,
       };
     // The phone can sleep through both a promotion and its deadline.

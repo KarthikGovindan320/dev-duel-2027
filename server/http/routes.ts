@@ -36,6 +36,24 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   return result.data;
 }
 
+function registerEvenings(app: FastifyInstance, store: Store, secure: boolean) {
+  for (const shared of [false, true]) {
+    app.post(shared ? "/api/host" : "/api/evening", async (request, reply) => {
+      if (shared && requireSession(request).actor !== "warden")
+        throw new HttpError("forbidden");
+      parse(empty, request.body);
+      if (!store.openEvening) throw new HttpError("missing");
+      const id = randomUUID();
+      const board = publicBoard.parse(await store.openEvening(id, shared));
+      setSession(reply, { id, actor: "warden", shared }, secure);
+      void reply.code(created);
+      return shared
+        ? { board, role: "warden", invites: issueInvites(app, id) }
+        : { board, role: "warden" };
+    });
+  }
+}
+
 function registerRooms(app: FastifyInstance, store: Store, secure: boolean) {
   app.post("/api/room", async (request, reply) => {
     const { actor } = requireSession(request);
@@ -99,6 +117,7 @@ export function registerRoutes(
   });
 
   registerRooms(app, store, secure);
+  registerEvenings(app, store, secure);
 
   app.post("/api/reset", async (request, reply) => {
     parse(empty, request.body);

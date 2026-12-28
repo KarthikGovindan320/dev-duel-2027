@@ -20,7 +20,12 @@ export function useSync({
   setNotice,
 }: Sync): void {
   useEffect(() => {
-    if (!session?.board.live || busy) return;
+    if (
+      !session ||
+      busy ||
+      !(session.board.live || session.board.evening?.shared)
+    )
+      return;
     let active = true;
     let retrying = false;
     let timer: number;
