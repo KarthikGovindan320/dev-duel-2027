@@ -37,3 +37,5 @@ export interface Store {
   act: (session: string, actor: Role, input: Command) => Promise<Board>;
 }
 export class Conflict extends Error {}
+/** Public rule failures have fixed copy and never include storage values. */
+export class BookingConflict extends Conflict {}

@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { Conflict, type Command } from "../src/domain/contract.js";
+import {
+  BookingConflict,
+  Conflict,
+  type Command,
+} from "../src/domain/contract.js";
 import { board, boot, cookieOf, expectError } from "./http-helpers.js";
 
 const student: Command[] = [
@@ -115,4 +119,16 @@ it("maps domain conflicts to 409 and keeps all storage details private", async (
     "Internal server error",
   );
   expect(store.act).toHaveBeenCalledTimes(2);
+});
+
+it("gives a losing player the safe queue instruction", async () => {
+  const { login, post, store } = await boot();
+  const cookie = cookieOf(await login("B"));
+  const advice = "Already booked. Join the queue instead.";
+  store.act.mockRejectedValueOnce(new BookingConflict(advice));
+  await expectError(
+    await post("/api/action", { kind: "book", slot: "2" }, cookie),
+    409,
+    advice,
+  );
 });

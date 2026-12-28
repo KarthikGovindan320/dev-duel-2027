@@ -1,4 +1,4 @@
-import { Conflict } from "../../src/domain/contract.js";
+import { BookingConflict, Conflict } from "../../src/domain/contract.js";
 import { errorCodes, type FastifyReply, type FastifyRequest } from "fastify";
 
 const failures = {
@@ -45,5 +45,7 @@ export function sendError(
   reply: FastifyReply,
 ): void {
   const [status, message] = failures[classify(error)];
-  void reply.code(status).send({ error: message });
+  void reply.code(status).send({
+    error: error instanceof BookingConflict ? error.message : message,
+  });
 }

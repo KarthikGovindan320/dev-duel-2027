@@ -53,8 +53,11 @@ it("promotes the first student and releases an unanswered offer ten minutes late
     deadline: 1100,
   });
   expect(promoted.events.slice(-2)).toEqual([
-    { minute: 1090, text: "Court 2 (18:00) — A missed check-in." },
-    { minute: 1090, text: "Court 2 (18:00) — B was promoted from the queue." },
+    { minute: 1090, text: "Court 2 (6:00 PM) — Student A missed check-in." },
+    {
+      minute: 1090,
+      text: "Court 2 (6:00 PM) — Student B was promoted from the queue.",
+    },
   ]);
   const released = tick(promoted);
   expect(released.slots[1]).toMatchObject({ holder: null, deadline: null });

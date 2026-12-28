@@ -78,6 +78,9 @@ test("a contested court passes to the waiting phone while the winner is offline"
     const statuses = await Promise.all([book(a), book(b)]);
     expect(statuses.toSorted()).toEqual([201, 409]);
     const [holder, waiting] = statuses[0] === 201 ? [a, b] : [b, a];
+    await expect(waiting.getByRole("alert")).toContainText(
+      "Already booked. Join the queue instead.",
+    );
     await court(waiting).getByText("Join queue").click();
     await expect(waiting.getByText("Your queue spot")).toBeVisible();
     await holder.context().setOffline(true);
@@ -89,12 +92,19 @@ test("a contested court passes to the waiting phone while the winner is offline"
     await expect(court(waiting).getByText("Checked in")).toBeVisible();
     await holder.context().setOffline(false);
     await expect(court(holder).getByText("Checked in")).toBeVisible();
-    await expect(holder.getByText(/missed check-in\./)).toBeVisible();
+    await expect(holder.getByRole("status")).toContainText(
+      /You missed check-in. Court 2 passed to Student [AB]/,
+    );
+    await expect(
+      holder.getByText(/Student [AB] missed check-in\./),
+    ).toBeVisible();
     await court(page).getByText("Close slot").click();
-    await page.getByLabel("Reason for closure").fill("Walk-in practice");
+    await page.getByLabel("Reason for closure").fill("Roof leak above the net");
     await tap(page, "Confirm closure");
     for (const player of [a, b])
-      await expect(court(player).getByText("Walk-in practice")).toBeVisible();
+      await expect(
+        court(player).getByText("Roof leak above the net"),
+      ).toBeVisible();
   } finally {
     await Promise.all([a.close(), b.close()]);
   }

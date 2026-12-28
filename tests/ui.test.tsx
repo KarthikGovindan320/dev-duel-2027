@@ -234,7 +234,7 @@ it("resyncs after a conflict and focuses the server's error without replaying th
   await press("Student A");
   await press("Book");
   expect(send).toHaveBeenLastCalledWith("/api/board", { cache: "no-store" });
-  expect(screen.getByText("Dev · 1 waiting")).toBeTruthy();
+  expect(screen.getByText("Queue · Isha")).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole("alert"));
   expect(screen.getByRole("alert").textContent).toBe("Already booked.");
   await scan();
@@ -242,7 +242,7 @@ it("resyncs after a conflict and focuses the server's error without replaying th
   expect(screen.getByRole("alert").textContent).toContain(
     "Refresh to see the latest board.",
   );
-  expect(screen.getByText("Dev · 1 waiting")).toBeTruthy();
+  expect(screen.getByText("Queue · Isha")).toBeTruthy();
   expect(send).toHaveBeenCalledTimes(5);
 });
 
@@ -291,4 +291,16 @@ it("keeps the last board visible and locks actions during a pending refresh", as
   expect(
     screen.getByRole("button", { name: "Book" }).hasAttribute("disabled"),
   ).toBe(false);
+});
+
+it("explains the limits before and after joining a checked-in player’s queue", async () => {
+  const checked = court({ holder: "Mira", checkedIn: true });
+  const { user, press } = open(board(), board({ ...checked, queue: ["A"] }));
+  await press("Student A");
+  const card = within(
+    screen.getByRole("article", { name: "Court 1 at 6:00 PM" }),
+  );
+  expect(card.getByText("Cancellations only")).toBeTruthy();
+  await user.click(card.getByRole("button", { name: "Join queue" }));
+  expect(screen.getByText(/only if the player cancels/)).toBeTruthy();
 });

@@ -1,14 +1,9 @@
+import { playerName } from "./format.js";
 import type { ReactElement } from "react";
 import type { Role } from "./domain/contract.js";
 import "./login.css";
 
 const roles = ["A", "B", "warden"] as const;
-
-/** Translate the two short student identifiers for display. */
-export function playerName(name: string): string {
-  if (name === "warden") return "Warden";
-  return name === "A" || name === "B" ? `Student ${name}` : name;
-}
 
 /** Keep the same visual identity for each actor across the picker and board. */
 export function Badge({ actor }: { actor: Role }): ReactElement {

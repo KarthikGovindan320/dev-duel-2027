@@ -1,5 +1,7 @@
 # Court Relay
 
+**[Open Court Relay](https://court-relay-639026421453.asia-south1.run.app)** · Choose Student A, Student B or Warden. No signup required.
+
 Two groups can each leave a WhatsApp thread believing they have Court 2. A form can record both requests and still leave the court empty when the winner stays home. Court Relay gives a campus badminton desk one shared booking record and a queue to recover missed check-ins.
 
 ## Try the handoff
@@ -14,7 +16,7 @@ Two groups can each leave a WhatsApp thread believing they have Court 2. A form 
 
 All roles are fictional. Check-in is self-reported. A role link can be reused for ten minutes, so share it with one person. Use separate browser profiles or devices because tabs share a cookie. Leaving a shared room and picking a role starts a fresh solo board. Keep the host tab open. Live boards check for changes every two seconds while open. A closed browser gets no alert and the server applies overdue transitions at the next read or write.
 
-The working build has been tested locally. Public deployment and the submission video are pending.
+The public build runs on Cloud Run with PostgreSQL 16. The [browser test](e2e/handoff.spec.ts) exercises two racing phones and a separate host against the deployed service.
 
 | Review                            | Evidence                                |
 | --------------------------------- | --------------------------------------- |

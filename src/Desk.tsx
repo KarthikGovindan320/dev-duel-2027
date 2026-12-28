@@ -4,8 +4,8 @@ import { LiveTime } from "./live/LiveTime.js";
 import { Personal } from "./Personal.js";
 import type { ReactElement } from "react";
 import type { Board, Command, Role } from "./domain/contract.js";
-import { Badge, playerName } from "./Login.js";
-import { time } from "./format.js";
+import { Badge } from "./Login.js";
+import { playerName, time } from "./format.js";
 import { Courts } from "./Courts.js";
 import "./desk.css";
 
@@ -103,7 +103,10 @@ export function Desk(props: Props): ReactElement {
         {board.live && <LiveTime board={board} clock={board.live} />}
         {props.invites && (
           <Suspense fallback={<p>Preparing invites…</p>}>
-            <Invitations invites={props.invites} />
+            <Invitations
+              invites={props.invites}
+              expanded={board.events.length === 0}
+            />
           </Suspense>
         )}
         <div className="layout">

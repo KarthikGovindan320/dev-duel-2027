@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { Board, Command, Role } from "./domain/contract.js";
 import { BoardError, type LoadBoard } from "./client.js";
-import { Login, playerName } from "./Login.js";
+import { Login } from "./Login.js";
+import { playerName } from "./format.js";
 import { roomClient, type Room } from "./live/rooms.js";
 import { useSync } from "./live/useSync.js";
 import { Desk } from "./Desk.js";

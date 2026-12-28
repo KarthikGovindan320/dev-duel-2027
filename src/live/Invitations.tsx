@@ -42,11 +42,13 @@ function Ticket({ actor, token }: { actor: string; token: string }) {
 /** Use URL fragments so the initial document request never includes an invite. */
 export default function Invitations({
   invites,
+  expanded = true,
 }: {
+  expanded?: boolean;
   invites: Invites;
 }): ReactElement {
   return (
-    <details open className="invites">
+    <details open={expanded} className="invites">
       <summary>Invite two players</summary>
       <div>
         <p>

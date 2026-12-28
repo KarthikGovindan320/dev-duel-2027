@@ -94,6 +94,7 @@ it("recovers after an interrupted read and announces the handoff without a click
     .mockResolvedValueOnce(live())
     .mockResolvedValueOnce({
       ...promoted,
+      live: { serverNow: 300, nextTickAt: 500 },
       slots: promoted.slots.map((s) =>
         s.id === "c2-18" ? { ...s, holder: "A", queue: ["B"] } : s,
       ),
@@ -106,7 +107,11 @@ it("recovers after an interrupted read and announces the handoff without a click
   await tick();
   await tick();
   expect(screen.getByText(/Court 2 is yours/)).toBeTruthy();
-  expect(screen.getByText(/step in 20s/)).toBeTruthy();
+  expect(screen.getByText("20s")).toBeTruthy();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(screen.getByText("19s")).toBeTruthy();
   load.mockResolvedValueOnce({
     ...promoted,
     events: [{ minute: 1090, text: "A cancelled." }],

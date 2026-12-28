@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { Room } from "./rooms.js";
 import type { LoadBoard } from "../client.js";
-import type { Board } from "../domain/contract.js";
+import { change } from "./changes.js";
 
 interface Sync {
   session: Room | null;
@@ -11,13 +11,6 @@ interface Sync {
   setNotice: (notice: { message: string; error: boolean } | null) => void;
 }
 
-function change({ actor, board }: Room, next: Board) {
-  const prior = board.slots.find((s) => s.queue.includes(actor));
-  if (prior && next.slots.some((s) => s.id === prior.id && s.holder === actor))
-    return { message: prior.court + " is yours. Check in now.", error: false };
-  if (next.events.at(-1)?.text !== board.events.at(-1)?.text) return null;
-  return undefined;
-}
 /** Never replay writes or overwrite a newer action with an old read. */
 export function useSync({
   session,

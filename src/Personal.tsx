@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { Board, Command, Role, Slot } from "./domain/contract.js";
-import { time } from "./format.js";
+import { time, playerName } from "./format.js";
 
 interface Props {
   board: Board;
@@ -21,8 +21,10 @@ function SpotInfo({
   if (slot.holder !== actor)
     return (
       <p>
-        Queue position {slot.queue.indexOf(actor) + 1}. Check in when it’s your
-        turn.
+        Queue position {slot.queue.indexOf(actor) + 1}.{" "}
+        {slot.checkedIn
+          ? "You’ll move up only if the player cancels."
+          : `If ${playerName(String(slot.holder))} misses check-in, the next player gets the court.`}
       </p>
     );
   if (slot.checkedIn) return <p>Checked in. Enjoy your game!</p>;
@@ -121,8 +123,8 @@ export function Personal({
     <section className="panel guide">
       <h2>Your spot</h2>
       <p>
-        Book one court or join one queue at a time. Check in on time or the next
-        player gets your spot.
+        One booking or queue spot at a time. Miss check-in and the next player
+        gets the court.
       </p>
     </section>
   );

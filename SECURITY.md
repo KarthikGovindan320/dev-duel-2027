@@ -7,7 +7,7 @@
 | Missing secret          | Refuse invalid startup settings               | server/config.ts and tests/server.test.ts |
 | Private files in git    | Tracked file policy                           | tests/quality/architecture.test.ts        |
 
-Role selection is for fictional data only. Real deployment to a campus requires verified identity and staff authorization. The rate limiter is per process. Cloud IAM is pending. Please report security concerns privately to the repository owner.
+Role selection is for fictional data only. Real deployment to a campus requires verified identity and staff authorization. The rate limiter is per process. The Cloud Run service uses a dedicated identity. Its database connection permission is restricted to the Court Relay instance, with access to two individual secrets. Please report security concerns privately to the repository owner.
 
 ## Deployment boundary
 

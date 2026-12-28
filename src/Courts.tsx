@@ -1,7 +1,6 @@
 import { useState, type ReactElement } from "react";
 import type { Board, Command, Role, Slot } from "./domain/contract.js";
-import { time } from "./format.js";
-import { playerName } from "./Login.js";
+import { time, playerName } from "./format.js";
 
 interface Controls {
   onAction: (command: Command) => void;
@@ -82,7 +81,12 @@ function Details({ slot, minute }: { slot: Slot; minute: number }) {
     <p>
       {playerName(slot.holder)}
       {slot.deadline !== null && ` · Check in before ${time(slot.deadline)}`}
-      {slot.queue.length > 0 && ` · ${String(slot.queue.length)} waiting`}
+      {slot.checkedIn && <span className="policy">Cancellations only</span>}
+      {slot.queue.length > 0 && (
+        <span className="waiting">
+          Queue · {slot.queue.map(playerName).join(" → ")}
+        </span>
+      )}
     </p>
   );
 }

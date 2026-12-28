@@ -371,3 +371,24 @@ button.danger:disabled {
 .courts:has(form) {
   align-items: start;
 }
+.policy,
+.waiting {
+  display: block;
+  color: var(--ink);
+  margin-top: 0.25rem;
+  font-weight: bold;
+}
+.policy {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.live-time {
+  margin-block: 0 1rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.countdown {
+  display: inline-block;
+  color: var(--action);
+  font-variant-numeric: tabular-nums;
+}
