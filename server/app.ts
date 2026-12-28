@@ -14,7 +14,7 @@ const requestsPerMinute = 120;
 /** Serve the compiled client under the same origin as the API. */
 export function createApp(
   config: ReturnType<typeof loadConfig>,
-  store?: Store,
+  store: Store,
 ): FastifyInstance {
   const app = fastify({ bodyLimit, frameworkErrors: sendError });
   app.setErrorHandler(sendError);
@@ -51,12 +51,10 @@ export function createApp(
   });
   app.get("/api/health", () => ({ ok: true }));
   // The limiter installs an onRoute hook, so these routes must register after it.
-  if (store) {
-    void app.register((api, _options, done) => {
-      registerRoutes(api, store, config.ORIGIN.startsWith("https://"));
-      done();
-    });
-  }
+  void app.register((api, _options, done) => {
+    registerRoutes(api, store, config.ORIGIN.startsWith("https://"));
+    done();
+  });
   void app.register(files, { root: resolve("dist/web") });
   return app;
 }

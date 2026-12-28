@@ -7,7 +7,7 @@
 | Require same-origin JSON, strict input and bounded requests | `server/app.ts` and `server/http/routes.ts`          | `tests/http-boundary.test.ts` exercises the parser, origin and limiter                     |
 | Return only board fields and safe errors                    | `server/http/board.ts` and `server/http/errors.ts`   | `tests/http-boundary.test.ts` checks nested fields and failed reads                        |
 | Authorize commands and report booking and conflict outcomes | `POST /api/action` in `server/http/routes.ts`        | `tests/http-action.test.ts` covers all 18 role and command combinations and store failures |
-| Keep the health and static shell usable without storage     | `createApp(config, store?)`                          | `tests/server.test.ts` runs the shell without a store                                      |
+| Require a store and reject anonymous reads                  | `createApp(config, store)`                           | `tests/server.test.ts` uses an in-memory store                                             |
 
 ## Choosing a role
 
@@ -21,14 +21,14 @@ Send `GET /api/board` with the cookie for the current board (**200**). Board res
 
 Send `POST /api/action` with the session cookie and one [Command](../src/domain/contract.ts) as the entire JSON body. The signed cookie supplies the actor and sandbox. A successful response contains the updated Board.
 
-| Role   | Command example                                      | Status |
-| ------ | ---------------------------------------------------- | ------ |
-| A or B | `{"kind":"book","slot":"2"}`                         | 201    |
-| A or B | `{"kind":"queue","slot":"2"}`                        | 200    |
-| A or B | `{"kind":"checkin","slot":"2"}`                      | 200    |
-| A or B | `{"kind":"cancel","slot":"2"}`                       | 200    |
-| warden | `{"kind":"advance"}`                                 | 200    |
-| warden | `{"kind":"close","slot":"2","reason":"Maintenance"}` | 200    |
+| Role   | Command example                                          | Status |
+| ------ | -------------------------------------------------------- | ------ |
+| A or B | `{"kind":"book","slot":"c2-18"}`                         | 201    |
+| A or B | `{"kind":"queue","slot":"c2-18"}`                        | 200    |
+| A or B | `{"kind":"checkin","slot":"c2-18"}`                      | 200    |
+| A or B | `{"kind":"cancel","slot":"c2-18"}`                       | 200    |
+| warden | `{"kind":"advance"}`                                     | 200    |
+| warden | `{"kind":"close","slot":"c2-18","reason":"Maintenance"}` | 200    |
 
 Use the slot ID from the board. IDs have 1–40 characters. Closure reasons have 3–120 characters after trimming. A disallowed role receives **403** before the store runs. A domain `Conflict` returns **409**. Refresh the board before deciding whether to retry.
 

@@ -1,3 +1,4 @@
+import { memoryStore } from "./store-memory.js";
 import { it, expect } from "vitest";
 import * as fc from "fast-check";
 import { createApp } from "../server/app.js";
@@ -32,7 +33,7 @@ it("restricts roles and normalizes closure reasons", async () => {
   );
 });
 it("serves health with strict headers and rejects foreign writes", async () => {
-  const app = createApp(loadConfig(env));
+  const app = createApp(loadConfig(env), memoryStore());
   try {
     const url = await app.listen({ port: 0, host: "127.0.0.1" });
     const response = await fetch(url + "/api/health");
@@ -41,9 +42,11 @@ it("serves health with strict headers and rejects foreign writes", async () => {
       "script-src 'self'",
     );
     expect((await fetch(url + "/api", { method: "POST" })).status).toBe(403);
-    const disabled = await fetch(url + "/api/board");
-    expect(disabled.status).toBe(404);
-    expect(await disabled.json()).toEqual({ error: "Not found" });
+    const anonymous = await fetch(url + "/api/board");
+    expect(anonymous.status).toBe(401);
+    expect(await anonymous.json()).toEqual({
+      error: "Choose a role to continue",
+    });
     expect(
       (
         await fetch(url + "/api", {
