@@ -11,6 +11,14 @@ const env = {
 it("requires a signing secret and defaults to Cloud Run port", () => {
   expect(() => loadConfig({})).toThrow();
   expect(loadConfig(env).PORT).toBe(8080);
+  for (const override of [
+    { COOKIE_SECRET: " ".repeat(32) },
+    { COOKIE_SECRET: "s".repeat(31) },
+    { ORIGIN: "https://example.org/path" },
+    { ORIGIN: "https://user@example.org" },
+    { ORIGIN: "ftp://example.org" },
+  ])
+    expect(() => loadConfig({ ...env, ...override })).toThrow();
 });
 it("restricts roles and normalizes closure reasons", async () => {
   expect(role.safeParse("admin").success).toBe(false);
@@ -33,6 +41,9 @@ it("serves health with strict headers and rejects foreign writes", async () => {
       "script-src 'self'",
     );
     expect((await fetch(url + "/api", { method: "POST" })).status).toBe(403);
+    const disabled = await fetch(url + "/api/board");
+    expect(disabled.status).toBe(404);
+    expect(await disabled.json()).toEqual({ error: "Not found" });
     expect(
       (
         await fetch(url + "/api", {
