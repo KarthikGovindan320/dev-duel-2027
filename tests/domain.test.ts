@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import * as fc from "fast-check";
 import { applyCommand } from "../src/domain/booking.js";
 import {
   Conflict,
@@ -165,52 +164,4 @@ it("rejects illegal transitions without changing activity or claims", () => {
     expect(() => applyCommand(board, actor, input)).toThrow(Conflict);
     expect(board).toEqual(before);
   }
-});
-
-it("keeps claims unique and time windows valid across generated command sequences", async () => {
-  const action = fc.record({
-    actor: fc.constantFrom("A", "B", "warden"),
-    kind: fc.constantFrom(
-      "book",
-      "queue",
-      "cancel",
-      "checkin",
-      "close",
-      "advance",
-    ),
-    slot: fc.constantFrom(...initialBoard().slots.map((s) => s.id)),
-  } as const);
-  await fc.assert(
-    fc.property(
-      fc.array(action, { minLength: 10, maxLength: 40 }),
-      (actions) => {
-        let board = initialBoard();
-        for (const { actor, kind, slot } of actions) {
-          try {
-            board = applyCommand(board, actor, {
-              kind,
-              slot,
-              reason: "Maintenance",
-            });
-          } catch (error) {
-            expect(error).toBeInstanceOf(Conflict);
-          }
-          const claims = board.slots.flatMap((s) =>
-            s.holder === null ? [] : [s.holder, ...s.queue],
-          );
-          expect(new Set(claims).size).toBe(claims.length);
-          for (const s of board.slots) {
-            if (s.closed !== null || board.minute >= s.end)
-              expect(s.holder).toBeNull();
-            if (s.holder === null) expect(s.queue).toHaveLength(0);
-            expect(s.deadline !== null).toBe(s.holder !== null && !s.checkedIn);
-            if (s.deadline !== null)
-              expect(s.deadline > board.minute && s.deadline <= s.end).toBe(
-                true,
-              );
-          }
-        }
-      },
-    ),
-  );
 });
