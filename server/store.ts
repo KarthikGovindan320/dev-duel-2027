@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import type { Pool, PoolClient } from "pg";
-import type { Board, Command, Role, Store } from "../src/domain/contract.js";
+import {
+  Conflict,
+  type Board,
+  type Command,
+  type Role,
+  type Store,
+} from "../src/domain/contract.js";
 import { initialBoard } from "../src/domain/seed.js";
-import { applyCommand } from "../src/domain/booking.js";
+import { applyCommand, reconcileLive } from "../src/domain/booking.js";
 import { schema } from "./store/schema.js";
 import {
   appendEvents,
@@ -43,25 +49,39 @@ export async function migrate(pool: Pool): Promise<void> {
   });
 }
 
-async function lockBoard(client: PoolClient, session: string) {
+async function lockBoard(
+  client: PoolClient,
+  session: string,
+  openLive: boolean,
+) {
   const board = initialBoard();
   const created = await client.query(
-    "INSERT INTO demo_sessions (id, minute) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-    [session, board.minute],
+    "INSERT INTO demo_sessions (id, minute, live) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+    [session, board.minute, openLive],
   );
   if (created.rowCount === 1) {
     await insertSlots(client, session, board.slots);
     await saveSlots(client, session, board.slots);
-    return board;
+    return { board, live: openLive, nextTickAt: null };
   }
+  if (openLive) throw new Conflict("Demo already exists.");
   // A competing first insert must commit before we take this fresh snapshot.
-  const locked = await client.query<{ minute: number }>(
-    "SELECT minute FROM demo_sessions WHERE id = $1 FOR UPDATE",
+  const locked = await client.query<{
+    minute: number;
+    live: boolean;
+    nextTickAt: number | null;
+  }>(
+    `SELECT minute, live, next_tick_at::float8 AS "nextTickAt"
+      FROM demo_sessions WHERE id = $1 FOR UPDATE`,
     [session],
   );
   const row = locked.rows[0];
   assert(row, "Demo session disappeared");
-  return loadBoard(client, session, row.minute);
+  return {
+    board: await loadBoard(client, session, row.minute),
+    live: row.live,
+    nextTickAt: row.nextTickAt,
+  };
 }
 
 interface Action {
@@ -69,27 +89,37 @@ interface Action {
   input: Command;
 }
 
-async function update(
+interface Change {
+  before: Board;
+  after: Board;
+  input?: Command;
+}
+
+async function saveClock(
   client: PoolClient,
   session: string,
-  action?: Action,
-): Promise<Board> {
-  const before = await lockBoard(client, session);
-  if (!action) return before;
-  const { actor, input } = action;
-  const after = applyCommand(before, actor, input);
+  { before, after }: Change,
+) {
+  if (
+    before.minute !== after.minute ||
+    before.live?.nextTickAt !== after.live?.nextTickAt
+  ) {
+    await client.query(
+      "UPDATE demo_sessions SET minute = $2, next_tick_at = $3 WHERE id = $1",
+      [session, after.minute, after.live?.nextTickAt ?? null],
+    );
+  }
+}
+
+async function persist(client: PoolClient, session: string, change: Change) {
+  const { before, after, input } = change;
   const slots =
-    input.kind === "advance"
+    !input || input.kind === "advance"
       ? after.slots
       : after.slots.filter((slot) => slot.id === input.slot);
   await saveSlots(client, session, slots);
-  if (input.kind === "advance") {
-    await client.query("UPDATE demo_sessions SET minute = $2 WHERE id = $1", [
-      session,
-      after.minute,
-    ]);
-  }
-  if (input.kind === "close") {
+  await saveClock(client, session, change);
+  if (input?.kind === "close") {
     await client.query(
       "UPDATE court_slots SET closed = $3 WHERE session_id = $1 AND id = $2",
       [session, input.slot, input.reason.trim()],
@@ -100,11 +130,44 @@ async function update(
   return after;
 }
 
-/** Run every read and command under the same session lock, including first access. */
-export function createStore(pool: Pool): Store {
+/** Sample time only after acquiring the lock, including when another replica was ahead. */
+export function createStore(pool: Pool, now: () => number = Date.now): Store {
+  function catchUp(board: Board, nextTickAt: number | null) {
+    board.live = { nextTickAt, serverNow: now() };
+    return reconcileLive(board, board.live.serverNow);
+  }
+
+  async function run(session: string, action?: Action | "open") {
+    const result = await transaction(pool, async (client) => {
+      const { board, live, nextTickAt } = await lockBoard(
+        client,
+        session,
+        action === "open",
+      );
+      const before = live ? catchUp(board, nextTickAt) : board;
+      const elapsed = before.minute !== board.minute;
+      if (elapsed)
+        await persist(client, session, { before: board, after: before });
+      if (!action || action === "open") return before;
+      try {
+        const after = applyCommand(before, action.actor, action.input);
+        return await persist(client, session, {
+          before,
+          after,
+          input: action.input,
+        });
+      } catch (error) {
+        // Commit due ticks even if they invalidated the incoming command.
+        if (elapsed && error instanceof Conflict) return error;
+        throw error;
+      }
+    });
+    if (result instanceof Conflict) throw result;
+    return result;
+  }
   return {
-    read: (session) => transaction(pool, (client) => update(client, session)),
-    act: (session, actor, input) =>
-      transaction(pool, (client) => update(client, session, { actor, input })),
+    openLive: (session) => run(session, "open"),
+    read: (session) => run(session),
+    act: (session, actor, input) => run(session, { actor, input }),
   };
 }

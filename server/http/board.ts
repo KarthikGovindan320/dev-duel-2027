@@ -15,6 +15,9 @@ const slot = z.object({
 });
 
 export const publicBoard: z.ZodType<Board> = z.object({
+  live: z
+    .object({ nextTickAt: z.int().nullable(), serverNow: z.int() })
+    .exactOptional(),
   minute: z.number(),
   slots: z.array(slot),
   events: z.array(z.object({ minute: z.number(), text: z.string() })),
