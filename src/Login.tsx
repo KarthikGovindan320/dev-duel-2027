@@ -5,13 +5,13 @@ import "./login.css";
 const roles = ["A", "B", "warden"] as const;
 
 /** Translate the two short student identifiers for display. */
-function playerName(name: Role): string {
+export function playerName(name: string): string {
   if (name === "warden") return "Warden";
-  return `Student ${name}`;
+  return name === "A" || name === "B" ? `Student ${name}` : name;
 }
 
 /** Keep the same visual identity for each actor across the picker and board. */
-function Badge({ actor }: { actor: Role }): ReactElement {
+export function Badge({ actor }: { actor: Role }): ReactElement {
   return (
     <span aria-hidden="true" className={`badge actor-${actor}`}>
       {actor === "warden" ? (
@@ -36,12 +36,14 @@ function Badge({ actor }: { actor: Role }): ReactElement {
 export function Login({
   onSelect,
   busy = false,
+  feedback,
 }: {
   onSelect: (actor: Role) => void;
   busy?: boolean;
+  feedback?: ReactElement | null;
 }): ReactElement {
   return (
-    <main className="entry">
+    <main id="entry" tabIndex={-1} className="entry">
       <div className="poster">
         <p className="kicker">Campus badminton</p>
         <h1 className="brand">
@@ -55,6 +57,7 @@ export function Login({
         <p>
           Join as a student to book or queue, or manage the courts as warden.
         </p>
+        {feedback}
         <div className="roles" aria-busy={busy}>
           {roles.map((actor) => (
             <button

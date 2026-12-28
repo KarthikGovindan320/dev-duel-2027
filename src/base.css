@@ -106,3 +106,26 @@ p {
 .brand span {
   color: var(--accent);
 }
+main:focus {
+  outline: none;
+}
+a {
+  color: var(--action);
+  font-weight: 700;
+  text-underline-offset: 0.18em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.notice {
+  color: var(--action);
+  background: var(--active);
+  margin-block: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.8rem;
+  font-weight: bold;
+}
+.notice[role="alert"] {
+  background: var(--wash);
+  color: var(--warning);
+}
