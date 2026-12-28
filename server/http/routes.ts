@@ -18,6 +18,10 @@ const join = z.strictObject({ token: z.string().min(1) });
 const pollsPerMinute = 180;
 const created = 201;
 const allowedActor: Record<Command["kind"], "student" | "warden"> = {
+  request: "student",
+  walkin: "warden",
+  publish: "warden",
+  desk: "warden",
   book: "student",
   queue: "student",
   cancel: "student",

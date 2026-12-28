@@ -8,14 +8,11 @@ import {
 } from "./contract.js";
 
 import { playerName, time } from "../format.js";
+import { applyEntry, currentEvening } from "./evening.js";
+import { assign, clear } from "./claims.js";
 const step = 10;
-const grace = 10;
-const tickIntervalMs = 20_000;
 
-/** Late bookings and promotions receive a fresh window, bounded by play time. */
-export function checkInDeadline(slot: Slot, minute: number): number {
-  return Math.min(slot.end, Math.max(slot.start, minute) + grace);
-}
+const tickIntervalMs = 20_000;
 
 function record(board: Board, slot: Slot, message: string) {
   board.events.push({
@@ -24,24 +21,11 @@ function record(board: Board, slot: Slot, message: string) {
   });
 }
 
-function assign(slot: Slot, student: string | null, minute: number) {
-  slot.holder = student;
-  slot.checkedIn = false;
-  slot.deadline = student === null ? null : checkInDeadline(slot, minute);
-}
-
 function release(board: Board, slot: Slot) {
   const next = slot.queue.shift();
   assign(slot, next ?? null, board.minute);
   if (next)
     record(board, slot, `${playerName(next)} was promoted from the queue.`);
-}
-
-function clear(slot: Slot) {
-  slot.queue = [];
-  slot.holder = null;
-  slot.checkedIn = false;
-  slot.deadline = null;
 }
 
 function close(board: Board, slot: Slot, reason: string) {
@@ -124,7 +108,7 @@ function claim(
   }
 }
 
-function cancel(board: Board, slot: Slot, actor: Role) {
+function cancel(board: Board, slot: Slot, actor: string) {
   if (slot.holder === actor) {
     record(board, slot, `${playerName(actor)} cancelled the booking.`);
     release(board, slot);
@@ -137,7 +121,7 @@ function cancel(board: Board, slot: Slot, actor: Role) {
   record(board, slot, `${playerName(actor)} left the queue.`);
 }
 
-function checkIn(board: Board, slot: Slot, actor: Role) {
+function checkIn(board: Board, slot: Slot, actor: string) {
   if (
     slot.holder !== actor ||
     slot.deadline === null ||
@@ -159,21 +143,25 @@ function openSlot(board: Board, id: string) {
   return slot;
 }
 
-/** Apply one validated command without mutating the last committed board. */
-export function applyCommand(
-  previous: Board,
-  actor: Role,
-  input: Command,
-): Board {
-  const staffAction = input.kind === "advance" || input.kind === "close";
+function assertAvailable(board: Board, actor: Role, kind: Command["kind"]) {
+  const staffAction = kind === "advance" || kind === "close";
   if ((actor === "warden") !== staffAction)
     throw new BookingConflict("This action is unavailable for your role.");
-  const board = structuredClone(previous);
+  if (board.evening?.result === null && kind !== "close")
+    throw new BookingConflict("The warden must post the evening list first.");
+}
+
+function ordinary(
+  board: Board,
+  actor: Role,
+  input: Exclude<Command, { revision: number }>,
+) {
+  assertAvailable(board, actor, input.kind);
   if (input.kind === "advance") {
     if (board.live)
       throw new BookingConflict("The live clock advances automatically.");
     advance(board);
-    return board;
+    return;
   }
 
   const slot = openSlot(board, input.slot);
@@ -190,5 +178,35 @@ export function applyCommand(
     default:
       claim(board, actor, { kind: input.kind, slot });
   }
+}
+
+function desk(
+  board: Board,
+  actor: Role,
+  input: Extract<Command, { kind: "desk" }>,
+) {
+  currentEvening(board, input.revision);
+  const slot = board.slots.find(
+    (s) => s.holder === input.student || s.queue.includes(input.student),
+  );
+  if (actor !== "warden" || !slot)
+    throw new BookingConflict(
+      "Choose a walk-in with a current place on the board.",
+    );
+  if (input.operation === "checkin") checkIn(board, slot, input.student);
+  else cancel(board, slot, input.student);
+}
+
+/** Apply one validated command without mutating the last committed board. */
+export function applyCommand(
+  previous: Board,
+  actor: Role,
+  input: Command,
+): Board {
+  const board = structuredClone(previous);
+  if (input.kind === "desk") desk(board, actor, input);
+  else if ("revision" in input) applyEntry(board, actor, input);
+  else ordinary(board, actor, input);
+  if (board.evening) board.evening.revision++;
   return board;
 }

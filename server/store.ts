@@ -114,7 +114,7 @@ async function saveClock(
 async function persist(client: PoolClient, session: string, change: Change) {
   const { before, after, input } = change;
   const slots =
-    !input || input.kind === "advance"
+    !input || !("slot" in input)
       ? after.slots
       : after.slots.filter((slot) => slot.id === input.slot);
   await saveSlots(client, session, slots);

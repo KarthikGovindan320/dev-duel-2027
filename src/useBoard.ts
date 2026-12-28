@@ -19,6 +19,10 @@ export interface Notice {
 }
 const conflict = 409;
 const confirmations = {
+  request: "Your hours were updated.",
+  walkin: "Desk request updated.",
+  publish: "The 5:30 PM results are posted.",
+  desk: "Desk roster updated.",
   book: "Court booked.",
   queue: "You joined the queue.",
   checkin: "Checked in. Enjoy your game!",
