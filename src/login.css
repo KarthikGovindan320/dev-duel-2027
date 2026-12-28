@@ -161,6 +161,9 @@
 .picker > button span {
   font-size: 1.4rem;
 }
+.picker :is(p, h2, button) {
+  text-wrap: balance;
+}
 @media (max-width: 50rem) {
   .picker {
     padding: 1.25rem;

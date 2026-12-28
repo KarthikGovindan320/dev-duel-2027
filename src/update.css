@@ -1,0 +1,24 @@
+.update {
+  background: var(--active);
+  border-radius: 0.75rem;
+  padding-inline: 0.85rem;
+}
+.update summary {
+  color: var(--action);
+  cursor: pointer;
+  font-weight: bold;
+  padding-block: 0.8rem;
+}
+.copy {
+  display: grid;
+  padding-bottom: 0.85rem;
+  gap: 0.65rem;
+}
+.copy p {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.preview {
+  white-space: pre-wrap;
+  user-select: all;
+}

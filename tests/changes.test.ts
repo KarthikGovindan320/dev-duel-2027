@@ -48,3 +48,11 @@ it("distinguishes the end of play and voluntary cancellation from a no-show", ()
     expect(change({ actor: "A", board }, cancelled)).toBeUndefined();
   expect(change({ actor: "warden", board: booked }, booked)).toBeUndefined();
 });
+it("explains a missed promotion after the checked-in holder cancels", () => {
+  const playing = applyCommand(queued, "A", { kind: "checkin", slot });
+  const promoted = applyCommand(playing, "A", { kind: "cancel", slot });
+  const missed = applyCommand(promoted, "warden", tick);
+  expect(change({ actor: "B", board: playing }, missed)?.message).toBe(
+    "You missed check-in. Court 2 is available again.",
+  );
+});

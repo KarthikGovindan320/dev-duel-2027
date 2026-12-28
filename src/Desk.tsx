@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import type { Invites } from "./live/rooms.js";
 import { LiveTime } from "./live/LiveTime.js";
 import { Personal } from "./Personal.js";
+import { DeskUpdate } from "./DeskUpdate.js";
 import type { ReactElement } from "react";
 import type { Board, Command, Role } from "./domain/contract.js";
 import { Badge } from "./Login.js";
@@ -22,10 +23,12 @@ interface Props {
   onAction: (command?: Command) => void;
 }
 
-function Activity({ board: { events, live }, busy, onReset }: Props) {
+function Activity({ board, actor, busy, onReset }: Props) {
+  const { events, live } = board;
   return (
     <section id="activity" tabIndex={-1} className="panel">
       <h2>Activity</h2>
+      {actor === "warden" && <DeskUpdate board={board} />}
       {events.length === 0 ? (
         <p>Bookings, queue changes and missed check-ins will appear here.</p>
       ) : (
@@ -69,6 +72,37 @@ function Header({ board, actor, onSwitch, busy }: Props) {
   );
 }
 
+function Toolbar({ board, busy, onAction }: Props) {
+  return (
+    <div className="toolbar">
+      <h1>Court board</h1>
+      <p className="clock">
+        Demo time <strong>{time(board.minute)}</strong>
+      </p>
+      <button
+        disabled={busy}
+        onClick={() => {
+          onAction();
+        }}
+      >
+        <svg
+          width="18"
+          height="18"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M21 4v7h-7M21 11a9 9 0 1 0-1 5" />
+        </svg>
+        Refresh
+      </button>
+      <a href="#activity">Activity ↓</a>
+    </div>
+  );
+}
+
 /** Keep the current reservation and demo clock accessible above the mobile schedule. */
 export function Desk(props: Props): ReactElement {
   const { board, actor, busy, onAction, feedback } = props;
@@ -79,34 +113,16 @@ export function Desk(props: Props): ReactElement {
     <>
       <Header {...props} />
       <main className="wrap" id="board" tabIndex={-1} aria-busy={busy}>
-        <div className="toolbar">
-          <h1>Court board</h1>
-          <p className="clock">
-            Demo time <strong>{time(board.minute)}</strong>
-          </p>
-          <button
-            disabled={busy}
-            onClick={() => {
-              onAction();
-            }}
-          >
-            <svg
-              width="18"
-              height="18"
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M21 4v7h-7M21 11a9 9 0 1 0-1 5" />
-            </svg>
-            Refresh
-          </button>
-          <a href="#activity">Activity ↓</a>
-        </div>
+        <Toolbar {...props} />
         {feedback}
-        {board.live && <LiveTime board={board} clock={board.live} />}
+        {board.live && (
+          <LiveTime
+            board={board}
+            clock={board.live}
+            active={active}
+            actor={actor}
+          />
+        )}
         {props.invites && (
           <Suspense fallback={<p>Preparing invites…</p>}>
             <Invitations

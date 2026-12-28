@@ -2,12 +2,21 @@ import type { Board, Slot } from "../domain/contract.js";
 import { playerName } from "../format.js";
 import type { Room } from "./rooms.js";
 
-function loss(prior: Slot, current: Slot, minute: number) {
+function loss(
+  prior: Slot,
+  current: Slot,
+  { minute, actor }: { minute: number; actor: string },
+) {
   if (current.closed)
     return { message: `${prior.court} closed. ${current.closed}`, error: true };
   if (minute >= prior.end)
     return { message: `Play ended on ${prior.court}.`, error: false };
-  if (prior.deadline === null || minute < prior.deadline) return;
+  // A queued player's own deadline starts after the old holder releases the court.
+  if (
+    prior.holder === actor &&
+    (prior.deadline === null || minute < prior.deadline)
+  )
+    return;
   const result = current.holder
     ? "passed to " + playerName(current.holder)
     : "is available again";
@@ -38,7 +47,8 @@ export function change(
         error: false,
       };
     // The phone can sleep through both a promotion and its deadline.
-    if (!hasSpot(current, actor)) return loss(prior, current, next.minute);
+    if (!hasSpot(current, actor))
+      return loss(prior, current, { minute: next.minute, actor });
   }
   if (latest(next) !== latest(board)) return null;
   return undefined;

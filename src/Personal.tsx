@@ -24,7 +24,7 @@ function SpotInfo({
         Queue position {slot.queue.indexOf(actor) + 1}.{" "}
         {slot.checkedIn
           ? "You’ll move up only if the player cancels."
-          : `If ${playerName(String(slot.holder))} misses check-in, the next player gets the court.`}
+          : `If ${playerName(String(slot.holder))} misses check-in, ${slot.queue[0] === actor ? "the court is yours" : "you move up"}.`}
       </p>
     );
   if (slot.checkedIn) return <p>Checked in. Enjoy your game!</p>;

@@ -18,5 +18,6 @@ Use a fresh browser context for each run. Try 390 × 844 in light mode, 1440 × 
 3. Switch to **Warden** and select **Advance +10 min**. Activity should show the missed check-in and promotion.
 4. Switch back to **Student B** and **Check in**. Verify that the court shows **Checked in**.
 5. As **Warden**, select **Close slot** on the same court. Enter a reason and **Confirm closure**. Verify the reason on the court and in activity.
+6. Open **Group chat update** under Activity. Check the snapshot and choose **Copy update**. The text is selectable if clipboard access is unavailable.
 
-Each role selection uses the server's signed cookie. Reloading returns to the picker. Reselect a role to read the same sandbox while the cookie is valid. Refresh requests a new snapshot. The browser never advances the clock or promotes a player locally.
+Each role selection uses the server's signed cookie. Reloading an active tab asks the server to restore the role. Choosing **Leave room** clears the tab hint. The next role selection opens a new solo board after a shared room. Refresh requests a new snapshot. The browser never advances the clock or promotes a player locally.

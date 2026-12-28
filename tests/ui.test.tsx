@@ -308,3 +308,12 @@ it("explains the limits before and after joining a checked-in player’s queue",
   await user.click(card.getByRole("button", { name: "Join queue" }));
   expect(screen.getByText(/only if the player cancels/)).toBeTruthy();
 });
+
+it("tells later players a missed check-in only moves them up", async () => {
+  const slot = court({ holder: "A", deadline: 1090, queue: ["Isha", "B"] });
+  const { press } = open(board(slot));
+  await press("Student B");
+  expect(screen.getByText(/Queue position 2/).textContent).toContain(
+    "you move up",
+  );
+});

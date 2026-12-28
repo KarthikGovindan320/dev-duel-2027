@@ -171,3 +171,28 @@ it("lets a dropped startup request reconnect without picking a new identity", as
   await screen.findByText("Leave room");
   expect(connect).toHaveBeenCalledWith("resume");
 });
+
+it("shows whose check-in is due and when a step only moves the demo clock", () => {
+  const board = live();
+  const clock = { nextTickAt: 20_000, serverNow: 0 };
+  const slot = board.slots[1];
+  expect.assert(slot);
+  const active = {
+    ...slot,
+    deadline: 1090,
+    holder: "A",
+    queue: ["B"],
+  };
+  const view = render(
+    <LiveTime board={board} clock={clock} active={active} actor="B" />,
+  );
+  expect(
+    screen.getByText(/Student A must check in within/).textContent,
+  ).toContain("20s");
+  view.rerender(
+    <LiveTime board={board} clock={clock} active={active} actor="A" />,
+  );
+  expect(screen.getByText(/Your check-in closes/)).toBeTruthy();
+  view.rerender(<LiveTime board={board} clock={clock} actor="warden" />);
+  expect(screen.getByText(/6:10 PM in/)).toBeTruthy();
+});

@@ -87,11 +87,11 @@ function PickerPanel(props: Picker) {
   return (
     <div className="picker">
       <p className="kicker">Demo access</p>
-      <h2>{interrupted ? "Connection interrupted" : "See a no-show"}</h2>
+      <h2>{interrupted ? "Connection interrupted" : "Next on Court 2"}</h2>
       <p>
         {interrupted
           ? "Your last board couldn’t load. Try again when you’re online."
-          : "Student A misses check-in. You’re next in line for Court 2."}
+          : "Student A is late. You’re first in line."}
       </p>
       {onPractice && (
         <button className="book" disabled={busy} onClick={onPractice}>

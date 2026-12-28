@@ -12,11 +12,13 @@ Two groups can each leave a WhatsApp thread believing they have Court 2. A form 
 
 **Two phones and a host.** On a shared HTTPS deployment, choose Warden and **Host a two-phone race**. Scan one invitation per phone and tap **Join shared court**. Both players tap **Book** for the same 6 PM court. Only one gets it. The other joins the queue. Take the winner offline without checking in. After 20 seconds the next player gets a ten-minute demo window to check in. Reconnect the first phone to compare activity, then close the slot as Warden and give a reason. A localhost link only works on the host machine.
 
+**Keep the group in the loop.** In Warden → Activity, open **Group chat update**. Copy a time-stamped snapshot of the courts and queues into the chat. It contains no invite links. The live board stays authoritative.
+
 **Why switch?** Students can see whether they hold a court or a queue position without waiting for the group admin. The desk can start with a single court and close slots for walk-ins. Someone still has to keep the physical desk and board in agreement.
 
 ## Pilot limits
 
-All roles are fictional. Check-in is self-reported. A role link can be reused for ten minutes, so share it with one person. Use separate browser profiles or devices because tabs share a cookie. Leaving a shared room and picking a role starts a fresh solo board. Keep the host tab open. Live boards check for changes every two seconds while open. A closed browser gets no alert and the server applies overdue transitions at the next read or write.
+All roles are fictional. Check-in is self-reported. A role link can be reused for ten minutes, so share it with one person. Use separate browser profiles or devices because tabs share a cookie. Leaving a shared room and picking a role starts a fresh solo board. Reloading the same tab restores your role with a valid cookie. Keep the host tab open. Live boards check for changes every two seconds while open. A closed browser gets no alert and the server applies overdue transitions at the next read or write.
 
 The public build runs on Cloud Run with PostgreSQL 16. The [browser test](e2e/handoff.spec.ts) exercises two racing phones and a separate host against the deployed service.
 
