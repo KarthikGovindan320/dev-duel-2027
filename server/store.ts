@@ -7,8 +7,14 @@ import {
   type Role,
   type Store,
 } from "../src/domain/contract.js";
-import { initialBoard } from "../src/domain/seed.js";
+import { initialBoard, eveningBoard } from "../src/domain/seed.js";
 import { applyCommand, reconcileLive } from "../src/domain/booking.js";
+import {
+  editsRequests,
+  insertEvening,
+  loadEvening,
+  saveEvening,
+} from "./store/evening.js";
 import { schema } from "./store/schema.js";
 import {
   appendEvents,
@@ -52,36 +58,41 @@ export async function migrate(pool: Pool): Promise<void> {
 async function lockBoard(
   client: PoolClient,
   session: string,
-  openLive: boolean,
+  opening?: "live" | { shared: boolean },
 ) {
-  const board = initialBoard();
+  const live = opening === "live";
+  const board =
+    typeof opening === "object" ? eveningBoard(opening.shared) : initialBoard();
   const created = await client.query(
     "INSERT INTO demo_sessions (id, minute, live) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-    [session, board.minute, openLive],
+    [session, board.minute, live],
   );
   if (created.rowCount === 1) {
     await insertSlots(client, session, board.slots);
-    await saveSlots(client, session, board.slots);
-    return { board, live: openLive, nextTickAt: null };
+    if (board.evening) {
+      await insertEvening(client, session, board.evening);
+      await appendEvents(client, session, board.events);
+    } else await saveSlots(client, session, board.slots);
+    return { board, live, nextTickAt: null };
   }
-  if (openLive) throw new Conflict("Demo already exists.");
+  if (opening) throw new Conflict("Demo already exists.");
   // A competing first insert must commit before we take this fresh snapshot.
   const locked = await client.query<{
     minute: number;
     live: boolean;
+    evening: boolean;
     nextTickAt: number | null;
   }>(
-    `SELECT minute, live, next_tick_at::float8 AS "nextTickAt"
+    `SELECT minute, live, next_tick_at::float8 AS "nextTickAt",
+            EXISTS (SELECT 1 FROM evening_rooms WHERE session_id = $1) AS evening
       FROM demo_sessions WHERE id = $1 FOR UPDATE`,
     [session],
   );
   const row = locked.rows[0];
   assert(row, "Demo session disappeared");
-  return {
-    board: await loadBoard(client, session, row.minute),
-    live: row.live,
-    nextTickAt: row.nextTickAt,
-  };
+  const saved = await loadBoard(client, session, row.minute);
+  if (row.evening) saved.evening = await loadEvening(client, session);
+  return { board: saved, live: row.live, nextTickAt: row.nextTickAt };
 }
 
 interface Action {
@@ -117,7 +128,7 @@ async function persist(client: PoolClient, session: string, change: Change) {
     !input || !("slot" in input)
       ? after.slots
       : after.slots.filter((slot) => slot.id === input.slot);
-  await saveSlots(client, session, slots);
+  if (!editsRequests(input)) await saveSlots(client, session, slots);
   await saveClock(client, session, change);
   if (input?.kind === "close") {
     await client.query(
@@ -126,6 +137,7 @@ async function persist(client: PoolClient, session: string, change: Change) {
     );
   }
   await appendEvents(client, session, after.events.slice(before.events.length));
+  await saveEvening(client, session, change);
   after.events = after.events.slice(-historyLimit);
   return after;
 }
@@ -139,7 +151,7 @@ export function createStore(pool: Pool, now: () => number = Date.now): Store {
 
   function openLive(session: string, scenario?: "handoff") {
     return transaction(pool, async (client) => {
-      const { board } = await lockBoard(client, session, true);
+      const { board } = await lockBoard(client, session, "live");
       const before = catchUp(board, null);
       if (!scenario) return before;
       const slot = "c2-18";
@@ -151,11 +163,7 @@ export function createStore(pool: Pool, now: () => number = Date.now): Store {
 
   async function run(session: string, action?: Action) {
     const result = await transaction(pool, async (client) => {
-      const { board, live, nextTickAt } = await lockBoard(
-        client,
-        session,
-        false,
-      );
+      const { board, live, nextTickAt } = await lockBoard(client, session);
       const before = live ? catchUp(board, nextTickAt) : board;
       const elapsed = before.minute !== board.minute;
       if (elapsed)
@@ -179,6 +187,11 @@ export function createStore(pool: Pool, now: () => number = Date.now): Store {
   }
   return {
     openLive,
+    openEvening: (session, shared) =>
+      transaction(pool, async (client) => {
+        const { board } = await lockBoard(client, session, { shared });
+        return board;
+      }),
     read: (session) => run(session),
     act: (session, actor, input) => run(session, { actor, input }),
   };

@@ -45,4 +45,54 @@ export const schema = `
     text text NOT NULL,
     PRIMARY KEY (session_id, id)
   );
+
+  CREATE TABLE IF NOT EXISTS evening_rooms (
+    session_id uuid PRIMARY KEY REFERENCES demo_sessions ON DELETE CASCADE,
+    shared boolean NOT NULL,
+    revision integer NOT NULL CHECK (revision >= 0),
+    published boolean NOT NULL DEFAULT false
+  );
+
+  CREATE TABLE IF NOT EXISTS evening_requests (
+    session_id uuid REFERENCES evening_rooms ON DELETE CASCADE,
+    student text,
+    position integer NOT NULL CHECK (position > 0),
+    PRIMARY KEY (session_id, student),
+    UNIQUE (session_id, position)
+  );
+
+  CREATE TABLE IF NOT EXISTS evening_choices (
+    session_id uuid,
+    student text,
+    slot_id text,
+    PRIMARY KEY (session_id, student, slot_id),
+    FOREIGN KEY (session_id, student) REFERENCES evening_requests ON DELETE CASCADE,
+    FOREIGN KEY (session_id, slot_id) REFERENCES court_slots DEFERRABLE INITIALLY DEFERRED
+  );
+
+  CREATE TABLE IF NOT EXISTS evening_open_hours (
+    session_id uuid REFERENCES evening_rooms ON DELETE CASCADE,
+    slot_id text,
+    PRIMARY KEY (session_id, slot_id),
+    FOREIGN KEY (session_id, slot_id) REFERENCES court_slots DEFERRABLE INITIALLY DEFERRED
+  );
+
+  CREATE TABLE IF NOT EXISTS evening_receipts (
+    session_id uuid,
+    student text,
+    slot_id text,
+    first_free text,
+    standby text,
+    PRIMARY KEY (session_id, student),
+    UNIQUE (session_id, slot_id),
+    UNIQUE (session_id, first_free),
+    CHECK (slot_id IS NULL OR standby IS NULL),
+    FOREIGN KEY (session_id, student) REFERENCES evening_requests ON DELETE CASCADE,
+    FOREIGN KEY (session_id, student, slot_id) REFERENCES evening_choices,
+    FOREIGN KEY (session_id, student, first_free) REFERENCES evening_choices,
+    FOREIGN KEY (session_id, student, standby) REFERENCES evening_choices,
+    FOREIGN KEY (session_id, slot_id) REFERENCES evening_open_hours DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (session_id, first_free) REFERENCES evening_open_hours DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (session_id, standby) REFERENCES evening_open_hours DEFERRABLE INITIALLY DEFERRED
+  );
 `;

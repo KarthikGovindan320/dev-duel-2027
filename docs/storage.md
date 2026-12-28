@@ -2,7 +2,7 @@
 
 | Desk requirement                             | Implementation                     | Verification                                                                      |
 | -------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------- |
-| Start at 6 pm with Court 2 free              | `src/domain/seed.ts`               | `tests/domain.test.ts` checks the opening snapshot                                |
+| Open regular demos at 6 pm with Court 2 free | `src/domain/seed.ts`               | `tests/domain.test.ts` checks the opening snapshot                                |
 | Prevent duplicate bookings and queue entries | `claim` in `src/domain/booking.ts` | `tests/domain.property.test.ts` generates sequences of student and warden actions |
 | Recover a no-show or cancellation fairly     | `release` and `advance`            | `tests/domain.test.ts` covers successive deadlines, withdrawal and check-in       |
 | Let staff close a slot for walk-ins          | `applyCommand`                     | `tests/domain.test.ts` checks role, reason, displacement and blocked reuse        |
@@ -17,7 +17,7 @@ Commands return a new snapshot with activity in chronological order. Rejected ac
 
 1. `lockBoard` inserts a UUID into `demo_sessions` on first access. A competing insert waits for the winner to commit or roll back. Existing sessions lock their own row with `SELECT … FOR UPDATE` before reading claims or the clock.
 2. In a live room, the store samples server time under the lock and applies all due ticks before evaluating any command. `applyCommand` evaluates the locked snapshot. The lock covers the whole demo because a single student may try different courts and each clock tick affects every court. Participants in the same room share a lock. Different demos lock different rows.
-3. `saveSlots` replaces claims for the targeted slot, or all four slots for a tick. The transaction saves any closure or clock change and appends activity before commit. A failed event write rolls the entire action back.
+3. `saveSlots` replaces claims for the targeted slot, or all slots for a tick, publication or walk-in handoff. Request edits leave claims untouched. The transaction saves any closure or clock change and appends activity before commit. A failed event write rolls the entire action back.
 
 | Table in `server/store/schema.ts` | Database guarantee                                                | Test in `tests/store.test.ts`                  |
 | --------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------- |
@@ -30,7 +30,7 @@ Position zero holds the court. Positive positions form the queue. A foreign key 
 
 The response includes the latest 30 events, oldest first. The database keeps the complete history. A longer-running deployment would need a retention policy for inactive demos. Within one busy demo requests wait for the previous transaction, and across many demos the connection pool limits throughput.
 
-## Shared room clock
+## Timed room clock
 
 `openLive(id)` inserts a fresh session. A repeated UUID raises `Conflict` so it cannot reset an existing room or convert a solo board. The migration defaults existing sessions to `live = false`. A live room persists its next scheduled boundary in `next_tick_at` as Unix milliseconds. The public board includes `live.serverNow` and `live.nextTickAt` in the same units. A null boundary means waiting for the first booking or finished with play.
 
@@ -40,6 +40,20 @@ The response includes the latest 30 events, oldest first. The database keeps the
 | Respect the exact deadline      | `createStore` saves due ticks before the command and reports a conflict after commit                | A late check-in fails and the promotion remains visible even with the injected clock rolled back |
 | Handle long gaps                | `reconcileLive` applies each boundary in order through closing on the next read or write            | Rebooking after two expiries and reading past closing preserve all twelve automatic ticks        |
 | Share one clock across replicas | `lockBoard` serializes reconciliation and `persist` appends activity before truncating the response | Four simultaneous readers see the same board and SQL retains all 33 events                       |
+
+## Evening requests and receipts
+
+`openEvening(id, shared)` creates a fresh Court 2 session at 5:20 PM with the slots, requests and activity from `eveningBoard(shared)`. The two-phone room starts empty. The sample starts at revision four. The warden publishes to move the demo clock to 5:30 PM, then advances it manually. Reusing any session ID raises `Conflict`. The migration adds tables under the existing advisory lock and leaves regular and timed sessions intact.
+
+Under the session lock, [the store](../server/store.ts) reads the current revision before calling `applyCommand`. If two valid commands require the same revision, the first commits and the second receives a conflict. The sender must review the new board before retrying. Each accepted command advances the revision, including a closure or a tick.
+
+| Stored fact            | Implementation in [the evening adapter](../server/store/evening.ts) and [schema](../server/store/schema.ts)                                                                                                                                                 | Verification                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Room and posting state | `evening_rooms` stores shared mode, revision and a publication flag. An empty result stays distinguishable from a pending list even when every slot is closed.                                                                                              | [Opening, migration and empty lists](../tests/store-evening.test.ts)                                                                                           |
+| Order and hours        | A request edit replaces the four-person roster's current list. `evening_requests` has unique student and position keys per room. `evening_choices` links each request to distinct slots, read by start time.                                                | [Amendments, withdrawals and simultaneous requests](../tests/store-evening.test.ts)                                                                            |
+| Original result        | `evening_open_hours` records every playable slot at posting. `evening_receipts` stores the assignment, first-come comparison and standby hour for each student. Reads return receipts in request order. Each non-null hour must be both open and requested. | [Competing publications, closures and check-in](../tests/store-evening.test.ts) and [SQL constraints and saved comparison](../tests/store-evening-sql.test.ts) |
+
+Publication saves the clock, claims, activity, revision, hours and receipts in one transaction. [The rollback test](../tests/store-evening-sql.test.ts) rejects one receipt with a PostgreSQL check constraint, verifies the original board and retries the same revision. Later play changes the claims while the stored [matching result](adr/0004-evening.md) stays fixed. Deferred slot and open-hour references let session deletion finish cascading before PostgreSQL checks those links.
 
 ## Verify locally
 
