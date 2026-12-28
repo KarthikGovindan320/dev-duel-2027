@@ -1,11 +1,7 @@
+import "./base.css";
 import { createRoot } from "react-dom/client";
-import { Login } from "./Login.js";
+import { App } from "./App.js";
+import { createClient } from "./client.js";
+
 const root = document.getElementById("root");
-if (root)
-  createRoot(root).render(
-    <Login
-      onSelect={(actor) => {
-        sessionStorage.setItem("actor", actor);
-      }}
-    />,
-  );
+if (root) createRoot(root).render(<App load={createClient(fetch)} />);

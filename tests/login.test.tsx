@@ -21,3 +21,14 @@ it("offers all three actors by keyboard", async () => {
     ).violations,
   ).toEqual([]);
 });
+
+it("locks role selection while a login request is in flight", async () => {
+  const select = vi.fn();
+  const { container } = render(<Login busy onSelect={select} />);
+  const user = userEvent.setup();
+  for (const button of container.querySelectorAll("button")) {
+    expect(button.disabled).toBe(true);
+    await user.click(button);
+  }
+  expect(select).not.toHaveBeenCalled();
+});

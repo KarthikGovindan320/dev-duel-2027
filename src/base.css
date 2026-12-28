@@ -1,0 +1,131 @@
+:root {
+  color-scheme: light dark;
+  font:
+    100%/1.45 Arial,
+    "Helvetica Neue",
+    sans-serif;
+  --paper: #f1f5f1;
+  --surface: #fff;
+  --ink: #0b2b26;
+  --muted: #50665f;
+  --line: #d6e1db;
+  --action: #00634e;
+  --active: #e1f6ec;
+  --accent: #c5fa66;
+  --warning: #99341b;
+  --wash: #fff0e7;
+  --sky: #deebff;
+  --blue: #234988;
+  --focus: #1461d2;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #091814;
+    --surface: #112923;
+    --ink: #f0faf6;
+    --muted: #b2c9c1;
+    --line: #345149;
+    --action: #94f1cd;
+    --active: #163f35;
+    --warning: #ffb599;
+    --wash: #472a21;
+    --sky: #213b56;
+    --blue: #bdd9ff;
+    --focus: #79bdff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ol {
+  margin: 0;
+}
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:enabled:hover {
+  background: var(--active);
+  border-color: var(--action);
+}
+button:disabled {
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+p {
+  color: var(--muted);
+}
+.kicker {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 700;
+}
+.brand {
+  display: inline-block;
+  font-weight: 1000;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  padding-right: 0.1em;
+}
+.brand span {
+  color: var(--accent);
+}
+main:focus {
+  outline: none;
+}
+a {
+  color: var(--action);
+  font-weight: 700;
+  text-underline-offset: 0.18em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.notice {
+  color: var(--action);
+  background: var(--active);
+  margin-block: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.8rem;
+  font-weight: bold;
+}
+.notice[role="alert"] {
+  background: var(--wash);
+  color: var(--warning);
+}
