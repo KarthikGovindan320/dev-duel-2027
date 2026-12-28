@@ -130,7 +130,7 @@ it("allows reuse until ten minutes and preserves previously joined sessions", as
 });
 
 it("allows three clients behind one IP to poll twice the expected rate independently of writes", async () => {
-  const { warden, join, invites, read, post } = await room();
+  const { warden, join, invites, read, post, login } = await room();
   const cookies = [
     warden,
     cookieOf(await join(invites.A)),
@@ -144,6 +144,7 @@ it("allows three clients behind one IP to poll twice the expected rate independe
     }
   }
   await expectError(await read(warden), 429, "Too many requests");
+  expect((await read(cookieOf(await login("A")))).status).toBe(200);
   expect((await post("/api/action", { kind: "advance" }, warden)).status).toBe(
     200,
   );

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   command,
@@ -74,7 +74,15 @@ export function registerRoutes(
     return { board, role: actor };
   });
 
-  const polling = { config: { rateLimit: { max: pollsPerMinute } } };
+  const polling = {
+    config: {
+      rateLimit: {
+        max: pollsPerMinute,
+        keyGenerator: (request: FastifyRequest) =>
+          readSession(request)?.id ?? request.ip,
+      },
+    },
+  };
   app.get("/api/board", polling, async (request) => {
     const { id } = requireSession(request);
     return publicBoard.parse(await store.read(id));

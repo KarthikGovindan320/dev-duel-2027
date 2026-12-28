@@ -86,7 +86,8 @@ it("returns only public board fields and never leaks storage errors or grants fa
 });
 
 it("bounds writes across API routes per IP and returns Retry-After", async () => {
-  const { login, post, store } = await boot();
+  const { url, login, post, store } = await boot();
+  await fetch(url + "/missing-asset");
   const cookie = cookieOf(await login("A"));
   for (let index = 1; index < 120; index++) {
     const response = await login("A", cookie);

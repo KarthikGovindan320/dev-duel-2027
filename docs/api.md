@@ -46,6 +46,6 @@ Use the slot ID from the board. IDs have 1–40 characters. Closure reasons have
 
 Set `ORIGIN` to the exact browser origin, including any non-default port and no trailing slash. POST requires that Origin header, `Content-Type: application/json` and at most 4,096 bytes. Reads may omit Origin. Any supplied origin must match. Sandbox routes accept no query parameters or extra JSON fields.
 
-Each peer IP per process gets 180 board reads per minute. Three clients polling every two seconds use 90. Writes and static assets share a separate 120 requests per minute. Fastify uses the socket peer, so clients behind a proxy may share a quota. Health checks are separate.
+Each signed board gets 180 reads per minute per process. Unauthenticated reads use the peer IP. Three clients polling every two seconds use 90. Writes share a 120 request limit per minute per peer IP. Static GET requests have their own 120 request allowance. Fastify uses the socket peer, so clients behind a proxy may share a write quota. Health checks are separate.
 
 Failures return only `{"error":"…"}`. Clients can handle **400** for bad input, **401** for missing or invalid sessions, **403** for an origin mismatch, **404** for absent routes, **413** for oversized bodies, **415** for unsupported media and **429** for rate limits (see `Retry-After` in seconds). Unexpected failures return **500** without internal details.

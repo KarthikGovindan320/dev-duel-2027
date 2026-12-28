@@ -24,6 +24,7 @@ export function createApp(
   void app.register(cookie, { secret: config.COOKIE_SECRET });
   void app.register(rateLimit, {
     max: requestsPerMinute,
+    keyGenerator: (request) => request.ip + "/" + request.method,
     timeWindow: "1 minute",
     errorResponseBuilder: () => new HttpError("limited"),
   });
