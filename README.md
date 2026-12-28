@@ -35,4 +35,4 @@ flowchart LR
 
 OpenAI Codex (GPT-6.3 Astra) assisted with planning, code, documentation and tests. Claude Opus 5.5 and Gemini 4 Neon reviewed workflow and architecture options. The application does not call a model.
 
-Built with React, Vite, Fastify and its cookie, static and rate-limit plugins, node-postgres and Zod. Verification uses Vitest, fast-check, Testing Library, axe-core, Playwright, ESLint, Prettier and Knip. See [the lockfile](package-lock.json) for exact dependencies. All example identities are fictional.
+Built with React, Vite, Fastify and its cookie, static and rate-limit plugins, node-postgres, qrcode.react and Zod. Verification uses Vitest, fast-check, Testing Library, axe-core, Playwright, ESLint, Prettier and Knip. See [the lockfile](package-lock.json) for exact dependencies. All example identities are fictional.

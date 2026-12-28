@@ -1,0 +1,44 @@
+.invites {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  margin: 0 0 1.25rem;
+  padding: 0 1rem;
+}
+.invites summary {
+  cursor: pointer;
+  padding: 1rem 0;
+  font-weight: 700;
+}
+.invites > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1rem;
+}
+.ticket {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.ticket input,
+.ticket svg {
+  max-width: 100%;
+  height: auto;
+}
+.ticket input {
+  width: 100%;
+}
+@media (max-width: 43rem) {
+  .invites > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .invites p {
+    grid-column: 1/-1;
+  }
+  .ticket button {
+    padding: 0.5rem;
+  }
+}
