@@ -29,6 +29,14 @@ it("notifies the booking holder and queue of a closure", () => {
       error: true,
     });
 });
+it("explains a promotion and missed check-in between two reads", () => {
+  const promoted = applyCommand(queued, "warden", tick);
+  const missed = applyCommand(promoted, "warden", tick);
+  expect(change({ actor: "B", board: queued }, missed)?.message).toBe(
+    "You missed check-in. Court 2 is available again.",
+  );
+  expect(change({ actor: "B", board: queued }, queued)).toBeUndefined();
+});
 it("distinguishes the end of play and voluntary cancellation from a no-show", () => {
   const playing = applyCommand(booked, "A", { kind: "checkin", slot });
   const cancelled = applyCommand(playing, "A", { kind: "cancel", slot });

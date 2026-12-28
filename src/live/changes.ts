@@ -20,11 +20,8 @@ function loss(prior: Slot, current: Slot, minute: number) {
 function latest(board: Board) {
   return board.events.at(-1)?.text;
 }
-function displaced(prior: Slot, current: Slot, actor: string) {
-  return (
-    current.closed !== null ||
-    (prior.holder === actor && current.holder !== actor)
-  );
+function hasSpot(slot: Slot, actor: string) {
+  return slot.holder === actor || slot.queue.includes(actor);
 }
 
 /** Compare roles on the two confirmed snapshots, including after a disconnect. */
@@ -32,9 +29,7 @@ export function change(
   { actor, board }: Room,
   next: Board,
 ): { message: string; error: boolean } | null | undefined {
-  const prior = board.slots.find(
-    (s) => s.holder === actor || s.queue.includes(actor),
-  );
+  const prior = board.slots.find((slot) => hasSpot(slot, actor));
   const current = next.slots.find((s) => s.id === prior?.id);
   if (prior && current) {
     if (prior.holder !== actor && current.holder === actor)
@@ -42,8 +37,8 @@ export function change(
         message: prior.court + " is yours. Check in now.",
         error: false,
       };
-    if (displaced(prior, current, actor))
-      return loss(prior, current, next.minute);
+    // The phone can sleep through both a promotion and its deadline.
+    if (!hasSpot(current, actor)) return loss(prior, current, next.minute);
   }
   if (latest(next) !== latest(board)) return null;
   return undefined;
