@@ -37,9 +37,21 @@ test("one posting seats three players and keeps its receipt when standby checks 
   await expect(page.getByText("Open for booking")).toHaveCount(0);
   await post(page);
   await expect(page.locator(".evening-score strong")).toHaveText(["2", "3"]);
+  await expect(
+    page.getByText(/Student B asked for 6 PM before Dev/),
+  ).toBeInViewport({ ratio: 1 });
+  const results = page.locator(".evening-results td:last-child");
+  const colors = await results.evaluateAll((cells) =>
+    cells.map((cell) => getComputedStyle(cell).backgroundColor),
+  );
+  expect(colors[0]).not.toBe(colors[3]);
   await readable(page);
   await clock(page, ["5:40", "5:50", "6:00", "6:10"]);
+  await expect(
+    page.getByText("Court 2 now · Dev · check in before 6:20 PM"),
+  ).toBeInViewport({ ratio: 1 });
   await tap(page, "Check in Dev");
+  await expect(page.getByText("Dev is checked in.")).toBeVisible();
   await expect(court(page)).toContainText("Checked in");
   await page.reload();
   await expect(page.getByText("Dev · 6 PM · Checked in")).toBeVisible();

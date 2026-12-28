@@ -129,25 +129,22 @@ it("allows reuse until ten minutes and preserves previously joined sessions", as
   expect((await read(cookie)).status).toBe(200);
 });
 
-it("allows three clients behind one IP to poll twice the expected rate independently of writes", async () => {
+it("isolates polling by seat and by room without consuming a check-in", async () => {
   const { warden, join, invites, read, post, login } = await room();
-  const cookies = [
-    warden,
-    cookieOf(await join(invites.A)),
-    cookieOf(await join(invites.B)),
-  ];
-  for (let i = 0; i < 60; i++) {
-    for (const cookie of cookies) {
-      const response = await read(cookie);
-      expect(response.status).toBe(200);
-      await response.body?.cancel();
-    }
+  const a = cookieOf(await join(invites.A));
+  const b = cookieOf(await join(invites.B));
+  for (let i = 0; i < 180; i++) {
+    const response = await read(a);
+    expect(response.status).toBe(200);
+    await response.body?.cancel();
   }
-  await expectError(await read(warden), 429, "Too many requests");
+  await expectError(await read(a), 429, "Too many requests");
+  expect((await read(warden)).status).toBe(200);
+  expect((await read(b)).status).toBe(200);
   expect((await read(cookieOf(await login("A")))).status).toBe(200);
-  expect((await post("/api/action", { kind: "advance" }, warden)).status).toBe(
-    200,
-  );
+  expect(
+    (await post("/api/action", { kind: "checkin", slot: "2" }, a)).status,
+  ).toBe(200);
 });
 
 it("restores the signed seat on reload and issues fresh invitations only to a shared warden", async () => {

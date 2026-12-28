@@ -10,45 +10,9 @@ interface Posted {
   hours: Map<string, string>;
 }
 
-function headline({ result, actor, hours }: Posted) {
-  if (actor === "warden") return "Players booked";
-  const own = result.decisions.find((d) => d.student === actor);
-  if (!own) return "You didn’t request an hour";
-  if (own.slot) return `You got ${String(hours.get(own.slot))}`;
-  if (own.standby)
-    return `You joined standby for ${String(hours.get(own.standby))}`;
-  return "Your hours were closed";
-}
-
-/** Compare the two allocations on the frozen list, even after live handoffs. */
-export function Score(props: Posted): ReactElement {
-  const { decisions } = props.result;
-  return (
-    <>
-      <h2 id="evening-title">{headline(props)}</h2>
-      <div className="evening-score">
-        <span>
-          First free{" "}
-          <strong>{decisions.filter((d) => d.firstFree).length}</strong>
-        </span>
-        <span aria-hidden="true">→</span>
-        <span>
-          Posted <strong>{decisions.filter((d) => d.slot).length}</strong>
-        </span>
-      </div>
-      <p>
-        First free locks in each player’s earliest available choice. Posting can
-        shift players between listed hours to fit more in.
-      </p>
-      <small>
-        These are the original results. Current bookings can change.
-      </small>
-    </>
-  );
-}
-
-function Standby({ result, hours }: Pick<Posted, "result" | "hours">) {
-  const first = result.decisions.find((d) => d.standby);
+function Standby({ result, hours, actor }: Posted) {
+  const waiting = result.decisions.filter((d) => d.standby);
+  const first = waiting.find((d) => d.student === actor) ?? waiting[0];
   if (!first?.standby) return null;
   const winner = result.decisions.find((d) => d.slot === first.standby);
   return (
@@ -59,7 +23,7 @@ function Standby({ result, hours }: Pick<Posted, "result" | "hours">) {
           before {playerName(first.student)}.{" "}
         </>
       )}
-      Standby follows request order at each player’s earliest open choice.
+      Standby goes in request order.
     </p>
   );
 }
@@ -109,7 +73,7 @@ export function Outcomes({ result, actor, hours }: Posted): ReactElement {
       </table>
       {!result.decisions.length && <p>No requests at posting.</p>}
       {!!closed.length && <p>Closed at posting · {closed.join(", ")}</p>}
-      <Standby result={result} hours={hours} />
+      <Standby result={result} actor={actor} hours={hours} />
     </>
   );
 }

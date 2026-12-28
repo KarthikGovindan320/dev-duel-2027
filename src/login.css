@@ -3,6 +3,7 @@
   align-content: center;
   min-height: 100svh;
   padding: clamp(0.75rem, 4vw, 4rem);
+  padding-block: clamp(0.75rem, 3vh, 3rem);
 }
 .entry {
   width: min(100%, 67rem);
@@ -102,17 +103,20 @@
 .badge svg {
   width: 1.25em;
 }
-.hint {
+.picker .hint {
   font-size: 0.9rem;
+  margin-top: 0.25rem;
 }
 @media (max-width: 50rem) {
+  #root:has(.entry) {
+    padding-block: 0.85rem;
+  }
   .entry {
     grid-template-columns: 1fr;
     max-width: 29rem;
   }
   .poster {
     min-height: 0;
-
     border-radius: 1.6rem 1.6rem 0 0;
     padding: 1.55rem;
     padding-bottom: 34%;
@@ -129,9 +133,6 @@
   }
   .poster .kicker {
     font-size: 0.69rem;
-  }
-  .picker {
-    padding: 1.55rem;
   }
   .picker h2 {
     margin: 0.4rem 0 0.55rem;
@@ -156,10 +157,9 @@
 }
 .picker h3 {
   font-size: 1.25rem;
-  margin-top: 1.5rem;
+  margin-top: 1.15rem;
 }
 .picker .practice {
-  margin-top: 0.7rem;
   width: 100%;
   border: 0;
   color: var(--action);
@@ -172,6 +172,15 @@
 }
 .picker :is(p, h2, button) {
   text-wrap: balance;
+}
+@media (min-width: 50.01rem) and (max-height: 49rem) {
+  .picker {
+    padding-block: 1.5rem;
+  }
+  .roles button {
+    padding-block: 0.45rem;
+    font-size: 1.1rem;
+  }
 }
 @media (max-width: 50rem) {
   .picker {

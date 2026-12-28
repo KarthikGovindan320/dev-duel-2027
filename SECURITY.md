@@ -11,7 +11,7 @@ Role selection is for fictional data only. Real deployment to a campus requires 
 
 ## Deployment boundary
 
-The API separates high-frequency reads from actions. Per minute on each process, a room can poll 180 times and each signed role in that room can make 60 actions. Login, room creation, join and resume share a limit of 120 requests per server-observed IP. An unsigned action falls back to an IP bucket and still needs a valid cookie to touch storage. This keeps unrelated players on the same Wi-Fi from spending each other’s check-in allowance. A shared proxy can still exhaust the login budget. Limits reset on restart and do not coordinate across replicas.
+The API separates high-frequency reads from actions. Per minute on each process, each signed role in a room gets 180 board reads and 60 actions in separate buckets. Login, room creation, join and resume share a limit of 120 requests per server-observed IP. An unsigned action falls back to an IP bucket and still needs a valid cookie to touch storage. This keeps unrelated players on the same Wi-Fi from spending each other’s check-in allowance. A shared proxy can still exhaust the login budget. Limits reset on restart and do not coordinate across replicas.
 
 The Dockerfile builds the client and server in a separate stage. Only production dependencies and compiled assets run under the node user. Both upload manifests allow only build inputs. Before deploying, inspect `gcloud meta list-files-for-upload` and verify the image user with `docker image inspect court-relay:boot --format '{{.Config.User}}'`. Supply DATABASE_URL and COOKIE_SECRET from Secret Manager at runtime. Set ORIGIN to the exact HTTPS service origin.
 

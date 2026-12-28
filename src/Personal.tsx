@@ -95,14 +95,14 @@ export function Personal({
     );
   if (actor === "warden")
     return (
-      <section className="panel">
+      <section className="panel warden">
         <h2>Warden controls</h2>
         {!board.evening && (
           <button className="book" disabled={busy} onClick={props.onHost}>
             Host a two-phone race
           </button>
         )}
-        <p>Missed check-ins pass to the next player in line.</p>
+        <p>Miss a check-in and the next player gets the court.</p>
         {board.slots.some((slot) => slot.end > board.minute) ? (
           <button
             className="book"

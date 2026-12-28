@@ -2,7 +2,8 @@ import type { ReactElement } from "react";
 import { playerName } from "../format.js";
 import { hour, type PanelProps } from "./panel.js";
 import { RequestAction, WalkInRequests } from "./Requests.js";
-import { Outcomes, Score, WalkInDesk } from "./Results.js";
+import { Score } from "./Score.js";
+import { Outcomes, WalkInDesk } from "./Results.js";
 import "./evening.css";
 
 function Availability({ evening, board, actor }: PanelProps) {
@@ -68,10 +69,15 @@ export default function EveningPanel(props: PanelProps): ReactElement {
       <div className="evening-sheet">
         <div className="evening-lead">
           <span className="kicker">
-            Court 2 · {result ? "5:30 PM results" : "Requests open"}
+            Court 2 · {result ? "5:30 PM receipt" : "Requests open"}
           </span>
           {result ? (
-            <Score result={result} actor={actor} hours={hours} />
+            <Score
+              result={result}
+              actor={actor}
+              hours={hours}
+              slots={board.slots}
+            />
           ) : (
             <RequestAction {...props} />
           )}

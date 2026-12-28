@@ -19,19 +19,15 @@ const pollsPerMinute = 180;
 const actionsPerMinute = 60;
 const created = 201;
 
-// Campus Wi-Fi can put an entire hall behind one IP. Keep login and room
-// creation IP-limited, but one player must not use up another's check-ins.
-const actions = {
-  config: {
-    rateLimit: {
-      max: actionsPerMinute,
-      keyGenerator(request: FastifyRequest) {
-        const session = readSession(request);
-        return session ? session.id + "/" + session.actor : request.ip;
-      },
-    },
-  },
-};
+// An audience opening the same invite can exhaust one seat. Keep other
+// players' reads and writes usable, even when everyone shares a proxy.
+function seatLimit(max: number) {
+  function keyGenerator(request: FastifyRequest) {
+    const session = readSession(request);
+    return session ? session.id + "/" + session.actor : request.ip;
+  }
+  return { config: { rateLimit: { max, keyGenerator } } };
+}
 const allowedActor: Record<Command["kind"], "student" | "warden"> = {
   request: "student",
   walkin: "warden",
@@ -144,28 +140,23 @@ export function registerRoutes(
     return { board, role: actor };
   });
 
-  const polling = {
-    config: {
-      rateLimit: {
-        max: pollsPerMinute,
-        keyGenerator: (request: FastifyRequest) =>
-          readSession(request)?.id ?? request.ip,
-      },
-    },
-  };
-  app.get("/api/board", polling, async (request) => {
+  app.get("/api/board", seatLimit(pollsPerMinute), async (request) => {
     const { id } = requireSession(request);
     return publicBoard.parse(await store.read(id));
   });
 
-  app.post("/api/action", actions, async (request, reply) => {
-    const { id, actor } = requireSession(request);
-    const input = parse(command, request.body);
-    const group = actor === "warden" ? "warden" : "student";
-    if (allowedActor[input.kind] !== group) throw new HttpError("forbidden");
+  app.post(
+    "/api/action",
+    seatLimit(actionsPerMinute),
+    async (request, reply) => {
+      const { id, actor } = requireSession(request);
+      const input = parse(command, request.body);
+      const group = actor === "warden" ? "warden" : "student";
+      if (allowedActor[input.kind] !== group) throw new HttpError("forbidden");
 
-    const board = publicBoard.parse(await store.act(id, actor, input));
-    if (input.kind === "book") void reply.code(created);
-    return board;
-  });
+      const board = publicBoard.parse(await store.act(id, actor, input));
+      if (input.kind === "book") void reply.code(created);
+      return board;
+    },
+  );
 }

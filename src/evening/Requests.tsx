@@ -77,7 +77,7 @@ function Picker({
       </legend>
       <Options
         slots={board.slots}
-        selected={selected}
+        selected={choices}
         setSelected={setSelected}
       />
       <div className="actions">
@@ -108,11 +108,10 @@ function Hours(props: Editor) {
   const saved = props.evening.entries.find(
     (e) => e.student === props.player,
   )?.choices;
-  const open = props.board.slots.filter((s) => !s.closed).map((s) => s.id);
-  // Keep drafts across unrelated polling updates, but discard superseded choices.
+  // Keep a draft across desk closures. Picker filters only the closed hours.
   return (
     <Picker
-      key={JSON.stringify([props.player, saved, open])}
+      key={JSON.stringify([props.player, saved])}
       saved={saved}
       {...props}
     />
@@ -129,8 +128,8 @@ export function RequestAction(props: PanelProps): ReactElement {
       <>
         <h2 id="evening-title">When can you play?</h2>
         <p>
-          Pick every hour you can make. At 5:30 PM, the warden posts up to one
-          hour per player. Edits move you to the back of the line.
+          Tick every hour you can play. Any one of them could become your
+          booking at 5:30 PM. Edits move you to the back of the line.
         </p>
         <Hours {...props} player={actor} />
       </>
@@ -142,8 +141,8 @@ export function RequestAction(props: PanelProps): ReactElement {
         {available === 1 ? "slot" : "slots"}
       </h2>
       <p>
-        Give as many players as possible one hour each. Only listed hours count.
-        Earlier requests win ties.
+        Give as many players as possible one hour each. Players accept any hour
+        they tick. Earlier requests win ties.
       </p>
       <button
         className="evening-save"
@@ -154,7 +153,7 @@ export function RequestAction(props: PanelProps): ReactElement {
       >
         Post 5:30 results <span aria-hidden="true">→</span>
       </button>
-      <small>Posting closes requests at 5:30 PM.</small>
+      <small>Posting closes requests and confirms bookings.</small>
     </>
   );
 }

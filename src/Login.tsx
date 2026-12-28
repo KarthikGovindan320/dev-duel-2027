@@ -114,8 +114,8 @@ function Sample({
     <>
       <h2>Who gets 6 PM?</h2>
       <p>
-        Four groups want to play. Two can only make six. Take the desk and see
-        who fits.
+        Four players, three hours. Two can only play at six. Post the list as
+        warden.
       </p>
       {onEvening && (
         <button className="book" disabled={busy} onClick={onEvening}>
@@ -136,12 +136,12 @@ function PickerPanel(props: Picker) {
       <Sample {...props} />
       {feedback}
       <h3>Choose your role</h3>
-      <Roles {...props} />
       <p className="hint">
         {returning
           ? "The requests and bookings on this list stay put."
-          : "Book, join a queue or host a two-phone room as warden."}
+          : "Book now or host a two-phone race."}
       </p>
+      <Roles {...props} />
       {onPractice && !interrupted && (
         <button className="practice" disabled={busy} onClick={onPractice}>
           Try the 20-second handoff

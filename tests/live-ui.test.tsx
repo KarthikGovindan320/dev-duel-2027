@@ -15,6 +15,7 @@ import { BoardError } from "../src/client.js";
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  sessionStorage.clear();
   history.replaceState(null, "", "/");
 });
 function live(): Board {
@@ -153,9 +154,12 @@ it("starts a solo handoff, leaves it and resets a regular board without changing
     <App connect={connect} load={() => Promise.resolve(initialBoard())} />,
   );
   fireEvent.click(screen.getByText("Try the 20-second handoff"));
-  fireEvent.click(await screen.findByText("Leave room"));
+  const exit = await screen.findByText("Leave room");
+  expect(sessionStorage.getItem("relay")).toBe("active");
+  fireEvent.click(exit);
   expect(connect).toHaveBeenCalledWith("practice");
   expect(sessionStorage.getItem("relay")).toBeNull();
+  expect(screen.getByText("Choose your role")).toBeTruthy();
   fireEvent.click(screen.getByText("Student A"));
   fireEvent.click(await screen.findByText("Reset demo"));
   await screen.findByText("Student A");

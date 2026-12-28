@@ -58,6 +58,38 @@ it("keeps the sample on role change and shows the booking controls only after po
   await screen.findByText("Court board");
 });
 
+it("announces the current holder and fresh deadline when a walk-in takes over", async () => {
+  let board = applyCommand(eveningBoard(false), "warden", {
+    kind: "publish",
+    revision: 4,
+  });
+  const load = vi.fn<LoadBoard>();
+  const user = userEvent.setup();
+  render(<App load={load} initial={{ room: { actor: "warden", board } }} />);
+  const clock = await screen.findByText("Advance +10 min");
+  for (const expected of [
+    "Demo clock advanced by 10 minutes.",
+    "Demo clock advanced by 10 minutes.",
+    "Court 2 now · Student B · check in before 6:10 PM",
+    "Court 2 now · Dev · check in before 6:20 PM",
+  ]) {
+    board = applyCommand(board, "warden", { kind: "advance" });
+    load.mockResolvedValueOnce(board);
+    await user.click(clock);
+    expect(screen.getByRole("status").textContent).toBe(expected);
+  }
+  load.mockResolvedValueOnce(
+    applyCommand(board, "warden", {
+      kind: "desk",
+      student: "Dev",
+      operation: "checkin",
+      revision: 9,
+    }),
+  );
+  await user.click(screen.getByText("Check in Dev"));
+  expect(screen.getByRole("status").textContent).toBe("Dev is checked in.");
+});
+
 it("provides a blank list, two player links and a pre-posting closure at the shared desk", async () => {
   const { press, load, connect, user } = open();
   await press("Try the 5:30 list");
@@ -112,5 +144,6 @@ it("shows the live place before a historic result even when a player has left", 
   );
   await userEvent.setup().click(screen.getByText("Cancel booking"));
   await screen.findByText("No current booking or queue spot");
-  expect(screen.getByText("You got 6 PM")).toBeTruthy();
+  expect(screen.queryByText("You got 6 PM")).toBeNull();
+  expect(screen.getByText("Original bookings")).toBeTruthy();
 });

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { Board, Command, Role } from "./domain/contract.js";
 import { BoardError, type LoadBoard } from "./client.js";
-import { playerName } from "./format.js";
+import { playerName, slotStatus } from "./format.js";
 import type { Access, Connect, Room, Start } from "./live/rooms.js";
 import { useSync } from "./live/useSync.js";
 
@@ -31,6 +31,18 @@ const confirmations = {
   close: "Slot closed.",
 };
 
+function confirmation(request: Command | undefined, board: Board) {
+  if (!request) return "Board refreshed.";
+  if (request.kind === "desk" && request.operation === "checkin")
+    return request.student + " is checked in.";
+  if (request.kind === "advance" && board.evening) {
+    const { minute, slots } = board;
+    const now = slots.find((s) => s.start <= minute && minute < s.end);
+    if (now) return now.court + " now · " + slotStatus(now, minute);
+  }
+  return confirmations[request.kind];
+}
+
 async function recover(
   error: unknown,
   refresh: (() => Promise<void>) | undefined,
@@ -54,7 +66,8 @@ async function recover(
 }
 
 function useTitle(actor: Role | undefined) {
-  useEffect(() => {
+  // Commit the tab hint before Leave room can clear it on the first frame.
+  useLayoutEffect(() => {
     if (actor) sessionStorage.setItem("relay", "active");
     document.title = `Court Relay · ${actor ? playerName(actor) : "Choose your role"}`;
     document
@@ -107,11 +120,12 @@ export function useBoard(
     }
     return perform(
       async () => {
-        update(await load(request));
+        const board = await load(request);
+        update(board);
         if (typeof request !== "string") {
           setNotice({
             error: false,
-            message: request ? confirmations[request.kind] : "Board refreshed.",
+            message: confirmation(request, board),
           });
         }
       },

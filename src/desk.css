@@ -436,6 +436,27 @@ button.danger:disabled {
 .current .guide p {
   color: var(--ink);
 }
+.wrap:has(.evening) .toolbar {
+  padding-block: 1.25rem;
+}
+.wrap:has(.evening) .notice {
+  margin-block-start: 0;
+  padding-block: 0.55rem;
+}
+@media (min-width: 58rem) and (max-height: 49rem) {
+  header .wrap {
+    min-height: 4.25rem;
+  }
+  .wrap:has(.evening) .toolbar {
+    padding-block: 0.85rem;
+  }
+}
+@media (max-width: 58rem) {
+  .wrap:has(.evening) .toolbar {
+    gap: 0.4rem;
+    padding-block: 0.65rem;
+  }
+}
 @media (max-width: 44rem) {
   .current .panel {
     padding: 0.8rem 1rem;
@@ -446,6 +467,33 @@ button.danger:disabled {
   .current .actions,
   .current .panel > button {
     width: 100%;
+  }
+  .current:has(.warden) {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+    padding-block: 0.4rem;
+    z-index: 1;
+  }
+  .current .warden {
+    justify-content: space-between;
+    padding: 0.5rem 0.65rem;
+    gap: 0.3rem;
+    box-shadow: 0 -0.2rem 0.65rem #00261f0a;
+  }
+  .current .warden button {
+    width: auto;
+    font-size: 0.93rem;
+    padding-inline: 0.75rem;
+  }
+  .current .warden h2 {
+    font-size: 1rem;
+  }
+  .current .warden p {
+    display: none;
+  }
+  html:has(.current .warden) {
+    scroll-padding-bottom: 6rem;
   }
 }
 .maintenance .actions {

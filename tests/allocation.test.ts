@@ -18,7 +18,8 @@ function best(entries: Entry[], used: string[] = [], admitted = ""): string {
   return result;
 }
 
-it("matches exhaustive maximum attendance and arrival priority for every 4-group, 3-hour input", () => {
+it("maximizes bookings and preserves arrival priority for every 4-group, 3-hour input", () => {
+  const comparison = { extra: 0, tied: 0 };
   for (let mask = 0; mask < 4096; mask++) {
     const entries = groups.map((student, i) => ({
       student,
@@ -26,6 +27,22 @@ it("matches exhaustive maximum attendance and arrival priority for every 4-group
     }));
     const { decisions } = allocate(entries, hours);
     const seats = decisions.flatMap((d) => (d.slot ? [d.slot] : []));
+    // Independently replay the baseline on a shrinking list of open hours.
+    const remaining = [...hours];
+    for (const entry of entries) {
+      const index = remaining.findIndex((hour) => entry.choices.includes(hour));
+      const expected = index < 0 ? null : remaining.splice(index, 1)[0];
+      if (
+        expected !==
+        decisions.find((d) => d.student === entry.student)?.firstFree
+      )
+        throw new Error("Invalid baseline for " + JSON.stringify(entries));
+    }
+    if (entries.every((entry) => entry.choices.length > 0)) {
+      const gain = seats.length - (hours.length - remaining.length);
+      if (gain === 1) comparison.extra++;
+      if (gain === 0) comparison.tied++;
+    }
     const actual =
       String(seats.length) +
       decisions.map((d) => (d.slot ? "1" : "0")).join("");
@@ -45,6 +62,8 @@ it("matches exhaustive maximum attendance and arrival priority for every 4-group
     )
       throw new Error("Invalid allocation for " + JSON.stringify(entries));
   }
+  // Seven nonempty choices per player. These are input counts, not demand estimates.
+  expect(comparison).toEqual({ extra: 293, tied: 2108 });
 });
 
 it("compares the same entries after a closure and does not move a provisional group needlessly", () => {

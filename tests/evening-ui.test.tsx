@@ -113,12 +113,59 @@ it("posts the exact list shown, in order, and explains the extra booking and tie
     "Standby 6 PM",
   ]);
   expect(screen.getByText(/Student B asked for 6 PM before Dev/)).toBeTruthy();
+  expect(screen.getByText(/6 PM opened up for Student B/)).toBeTruthy();
   await scan();
+  show(posted, "A");
+  expect(screen.getByText(/You also picked 7 PM/)).toBeTruthy();
   show(close(posted, six), "B");
-  expect(screen.getByRole("heading", { name: "You got 6 PM" })).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: "Original bookings" }),
+  ).toBeTruthy();
+  expect(screen.queryByText("You got 6 PM")).toBeNull();
   expect(screen.queryByText(/Closed at posting/)).toBeNull();
   expect(screen.queryByText("Walk-ins now")).toBeNull();
   await scan();
+});
+
+it("explains a second standby player's own hour and keeps the receipt after promotion", () => {
+  const mira = applyCommand(empty, "warden", {
+    kind: "walkin",
+    student: "Mira",
+    choices: [six],
+    revision: 0,
+  });
+  const dev = applyCommand(mira, "warden", {
+    kind: "walkin",
+    student: "Dev",
+    choices: [seven],
+    revision: 1,
+  });
+  const a = applyCommand(dev, "A", {
+    kind: "request",
+    choices: [six],
+    revision: 2,
+  });
+  const b = applyCommand(a, "B", {
+    kind: "request",
+    choices: [seven],
+    revision: 3,
+  });
+  const posted = publish(b);
+  const { show } = open(posted, "B");
+  expect(screen.getByText(/Dev asked for 7 PM before Student B/)).toBeTruthy();
+  expect(screen.getByText(/Both methods fit the same number/)).toBeTruthy();
+  show(
+    applyCommand(posted, "warden", {
+      kind: "desk",
+      operation: "cancel",
+      student: "Dev",
+      revision: 5,
+    }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Original bookings" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("cell", { name: "Standby 7 PM" })).toBeTruthy();
 });
 
 it("lets students request, change or withdraw only their own listed hours by keyboard", async () => {
@@ -158,6 +205,24 @@ it("lets students request, change or withdraw only their own listed hours by key
     revision: 1,
   });
   await scan();
+});
+
+it("retains the open part of a draft when the desk closes an hour during polling", async () => {
+  const { user, show, onAction } = open(empty, "A");
+  await user.click(checkbox("6 PM"));
+  await user.click(checkbox("7 PM"));
+  const changed = close(empty, eight);
+  show(changed);
+  expect(checkbox("6 PM").checked).toBe(true);
+  expect(checkbox("7 PM").checked).toBe(true);
+  show(close(changed, seven));
+  expect(checkbox("7 PM closed").checked).toBe(false);
+  await user.click(button("Request hours"));
+  expect(onAction).toHaveBeenCalledExactlyOnceWith({
+    kind: "request",
+    choices: [six],
+    revision: 2,
+  });
 });
 
 it("retains drafts on unrelated updates but replaces stale hours on another edit, role switch or closure", async () => {

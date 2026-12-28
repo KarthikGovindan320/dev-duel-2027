@@ -2,7 +2,7 @@
 
 .evening {
   --court: #04392f;
-  --pad: clamp(1rem, 3vw, 2.3rem);
+  --pad: clamp(1rem, 2.35vw, 2.15rem);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 1.25rem;
@@ -146,20 +146,47 @@
   border-top: 1px solid var(--line);
 }
 .evening-results td:last-child {
-  background: var(--sky);
-  color: var(--blue);
+  background: var(--wash);
+  color: var(--warning);
   border: 0;
   border-radius: 0.6rem;
 }
 .evening-results b {
   white-space: nowrap;
 }
-.evening-results td:has(strong) {
+.evening-results td:last-child:has(b) {
+  background: var(--sky);
+  color: var(--blue);
+}
+.evening-results td:last-child:has(strong) {
   background: var(--active);
   color: var(--action);
   font-size: 1.125rem;
 }
-@media (max-width: 56rem) {
+@media (min-width: 58rem) and (max-height: 49rem) {
+  .evening {
+    margin-bottom: 1rem;
+  }
+  .evening-lead,
+  .evening-list {
+    padding-block: 1.15rem;
+  }
+}
+@media (min-width: 45rem) and (max-width: 56rem) {
+  .evening-sheet {
+    grid-template-columns: 45% 55%;
+  }
+  .evening-list {
+    font-size: 0.9rem;
+  }
+  .evening-order {
+    margin-right: 0.28rem;
+  }
+  .evening-lead h2 {
+    font-size: 1.75rem;
+  }
+}
+@media (max-width: 44.999rem) {
   .evening-sheet {
     grid-template-columns: 100%;
   }
@@ -172,6 +199,29 @@
   }
   .evening-list {
     padding-block: 0.75rem 1rem;
+  }
+  .evening-score {
+    gap: 1.2rem;
+  }
+  .evening-score span:not([aria-hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .evening-score strong {
+    font-size: 2.45rem;
+  }
+  .evening-score span[aria-hidden] {
+    font-size: 1.5rem;
+  }
+  .evening-lead p {
+    font-size: 0.97rem;
+  }
+}
+@media (max-width: 23rem) {
+  .evening-score {
+    font-size: 0.88rem;
+    gap: 0.6rem;
   }
 }
 @media (max-width: 30rem) {

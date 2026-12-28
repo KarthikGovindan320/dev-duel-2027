@@ -1,24 +1,13 @@
 import { useState, type ReactElement } from "react";
-import type { Board, Slot } from "./domain/contract.js";
-import { playerName, time } from "./format.js";
+import type { Board } from "./domain/contract.js";
+import { playerName, slotStatus, time } from "./format.js";
 import "./update.css";
-
-function status(slot: Slot, minute: number) {
-  if (slot.end <= minute) return "Ended";
-  if (slot.closed) return "Closed · " + slot.closed.replace(/\s+/g, " ");
-  if (!slot.holder) return "Available";
-  const due =
-    slot.deadline === null
-      ? "checked in"
-      : "check in before " + time(slot.deadline);
-  return playerName(slot.holder) + " · " + due;
-}
 
 function snapshot({ minute, slots }: Board) {
   const lines = ["Court Relay · Demo board at " + time(minute)];
   for (const slot of slots) {
     const title = time(slot.start) + " · " + slot.court;
-    lines.push(title + " — " + status(slot, minute));
+    lines.push(title + " — " + slotStatus(slot, minute));
     if (slot.queue.length)
       lines.push("  Queue · " + slot.queue.map(playerName).join(" → "));
   }

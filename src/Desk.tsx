@@ -145,6 +145,25 @@ function showInvites(board: Board) {
   return board.evening ? !board.evening.result : board.events.length === 0;
 }
 
+function Evening(props: Props & { active: Slot | undefined }) {
+  const { board, actor } = props;
+  if (!board.evening) return null;
+  const current = board.evening.result && (
+    <div className="current">
+      <Personal {...props} />
+    </div>
+  );
+  return (
+    <>
+      {actor !== "warden" && current}
+      <Suspense fallback={<p>Loading the list…</p>}>
+        <EveningPanel {...props} evening={board.evening} />
+      </Suspense>
+      {actor === "warden" && current}
+    </>
+  );
+}
+
 /** Keep the current reservation and demo clock accessible above the mobile schedule. */
 export function Desk(props: Props): ReactElement {
   const { board, actor, busy, feedback } = props;
@@ -174,22 +193,7 @@ export function Desk(props: Props): ReactElement {
             />
           </Suspense>
         )}
-        {board.evening?.result && (
-          <div className="current">
-            <Personal active={active} {...props} />
-          </div>
-        )}
-        {board.evening && (
-          <Suspense fallback={<p>Loading the list…</p>}>
-            <EveningPanel
-              board={board}
-              evening={board.evening}
-              actor={actor}
-              busy={busy}
-              onAction={props.onAction}
-            />
-          </Suspense>
-        )}
+        <Evening {...props} active={active} />
         <div
           className={
             board.evening?.result === null ? "layout pending" : "layout"
